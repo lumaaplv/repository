@@ -4257,7 +4257,15 @@ function definirEstadoPush(id, mensagem, estado) {
 }
     /* LUMA — ORIENTAÇÕES PARA NOTIFICAÇÕES */
 
-function exibirAjudaPush(seguro, compativel, permissao, ativo, inscricao) {
+function exibirAjudaPush(
+    seguro,
+    compativel,
+    permissao,
+    ativo,
+    inscricao,
+    registradoNoServidor,
+    falhaVerificacao
+) {
 
     const ajuda = document.getElementById("push-help");
     const conteudo = document.getElementById("push-help-content");
@@ -4360,7 +4368,36 @@ function exibirAjudaPush(seguro, compativel, permissao, ativo, inscricao) {
         `;
 
     }
+if (
+    seguro &&
+    compativel &&
+    ativo &&
+    permissao === "granted" &&
+    inscricao
+) {
+    if (falhaVerificacao) {
 
+        mensagem = `
+            <p>Não foi possível verificar o cadastro.
+            Clique em Verificar novamente.</p>
+        `;
+
+    } else if (!registradoNoServidor) {
+
+        mensagem = `
+            <p>Este dispositivo possui uma inscrição push,
+            mas ela não está registrada na sua conta.</p>
+
+            <p>Você pode regularizar o cadastro sem
+            reinstalar o LUMA.</p>
+
+            <button type="button" id="push-repair">
+                Regularizar cadastro
+            </button>
+        `;
+
+    }
+}
     conteudo.innerHTML = mensagem;
     ajuda.hidden = mensagem === "";
 }
@@ -4487,12 +4524,14 @@ if (inscricao) {
     );
 
 }
-        exibirAjudaPush(
+exibirAjudaPush(
     seguro,
     compativel,
     permissao,
     ativo,
-    inscricao
+    inscricao,
+    registradoNoServidor,
+    falhaVerificacao
 );
 
     } catch (erro) {
