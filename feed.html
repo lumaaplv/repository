@@ -356,6 +356,26 @@
         min-height: 44px;
     }
 }
+        /* LUMA — BOTÃO DE REGULARIZAÇÃO PUSH */
+
+#push-repair {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 12px;
+    padding: 12px 16px;
+    background: #C43D78;
+    color: #ffffff;
+    border: none;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#push-repair:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
     </style>
 </head>
 
@@ -4565,6 +4585,75 @@ window.addEventListener("focus", function () {
 
     }
 });
+    /* LUMA — REGULARIZAÇÃO DE INSCRIÇÕES PUSH */
+
+let regularizandoPush = false;
+
+document.getElementById("push-help-content")
+    ?.addEventListener("click", async function (evento) {
+
+        const botao = evento.target.closest("#push-repair");
+
+        if (!botao || regularizandoPush) return;
+
+        regularizandoPush = true;
+
+        botao.disabled = true;
+        botao.textContent = "Regularizando...";
+
+        try {
+
+            if (Notification.permission !== "granted") {
+                throw new Error("Permissão não concedida.");
+            }
+
+            const registro =
+                await navigator.serviceWorker.getRegistration();
+
+            if (registro?.active?.state !== "activated") {
+                throw new Error("Service Worker indisponível.");
+            }
+
+            const inscricao =
+                await registro.pushManager.getSubscription();
+
+            if (!inscricao) {
+                throw new Error("Inscrição não encontrada.");
+            }
+
+            const { data, error } =
+                await supabaseClient.functions.invoke(
+                    "register-push",
+                    {
+                        body: inscricao.toJSON()
+                    }
+                );
+
+            if (error || data?.success !== true) {
+                throw new Error("Falha no cadastro.");
+            }
+
+            await atualizarEstadoPush();
+            await diagnosticarPush();
+
+        } catch (erro) {
+
+            const status =
+                document.getElementById("status-push");
+
+            status.textContent =
+                "Não foi possível regularizar o cadastro. Tente novamente.";
+
+        } finally {
+
+            regularizandoPush = false;
+
+            botao.disabled = false;
+            botao.textContent = "Regularizar cadastro";
+
+        }
+
+    });
 const abrirNotificacoesOriginal =
     document.getElementById("abrir-notificacoes");
 
