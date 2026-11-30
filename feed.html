@@ -4438,13 +4438,55 @@ async function diagnosticarPush() {
             ? await registro.pushManager.getSubscription()
             : null;
 
+        let registradoNoServidor = false;
+let falhaVerificacao = false;
+
+if (inscricao) {
+
+    try {
+
+        const { data, error } = await supabaseClient.rpc(
+            "check_push_subscription",
+            {
+                p_endpoint: inscricao.endpoint
+            }
+        );
+
+        if (error) throw error;
+
+        registradoNoServidor = data === true;
+
         definirEstadoPush(
             "push-check-subscription",
-            inscricao
-                ? "Inscrição local encontrada"
-                : "Não inscrito",
+            registradoNoServidor
+                ? "Registrado"
+                : "Cadastro incompleto",
+            registradoNoServidor
+                ? "success"
+                : "warning"
+        );
+
+    } catch (erro) {
+
+        falhaVerificacao = true;
+
+        definirEstadoPush(
+            "push-check-subscription",
+            "Não foi possível verificar",
             "warning"
         );
+
+    }
+
+} else {
+
+    definirEstadoPush(
+        "push-check-subscription",
+        "Não inscrito",
+        "error"
+    );
+
+}
         exibirAjudaPush(
     seguro,
     compativel,
