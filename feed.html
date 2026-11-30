@@ -500,6 +500,56 @@
 
     <p id="status-push" role="status"></p>
 </div>
+            <!-- DIAGNÓSTICO DE NOTIFICAÇÕES PUSH -->
+
+<div id="push-diagnostics" class="push-diagnostics" hidden>
+
+    <h3>
+        <i data-lucide="shield-check"></i>
+        Diagnóstico do dispositivo
+    </h3>
+
+    <div class="push-diagnostic-row">
+        <span>Conexão segura</span>
+        <span id="push-check-https">Verificando...</span>
+    </div>
+
+    <div class="push-diagnostic-row">
+        <span>Compatibilidade do dispositivo</span>
+        <span id="push-check-browser">Verificando...</span>
+    </div>
+
+    <div class="push-diagnostic-row">
+        <span>Service Worker</span>
+        <span id="push-check-worker">Verificando...</span>
+    </div>
+
+    <div class="push-diagnostic-row">
+        <span>Permissão de notificações</span>
+        <span id="push-check-permission">Verificando...</span>
+    </div>
+
+    <div class="push-diagnostic-row">
+        <span>Dispositivo registrado</span>
+        <span id="push-check-subscription">Verificando...</span>
+    </div>
+
+    <div id="push-help" class="push-help" hidden>
+        <h4>Como resolver</h4>
+        <div id="push-help-content"></div>
+    </div>
+
+    <button type="button" id="push-recheck">
+        <i data-lucide="refresh-cw"></i>
+        Verificar novamente
+    </button>
+
+    <button type="button" id="push-test" hidden>
+        <i data-lucide="bell-ring"></i>
+        Enviar notificação de teste
+    </button>
+
+</div>
 
             <!-- PUBLICAÇÕES -->
 
