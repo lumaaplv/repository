@@ -4213,7 +4213,161 @@ botaoAtivarPush?.addEventListener("click", async function () {
     }
 });
 
+/* LUMA — SISTEMA DE DIAGNÓSTICO PUSH */
 
+const painelDiagnosticoPush =
+    document.getElementById("push-diagnostics");
+
+function identificarDispositivoPush() {
+
+    const ua = navigator.userAgent;
+
+    const ios =
+        /iPhone|iPad|iPod/i.test(ua) ||
+        (
+            navigator.platform === "MacIntel" &&
+            navigator.maxTouchPoints > 1
+        );
+
+    return {
+        ios,
+        android: /Android/i.test(ua),
+        instalado:
+            window.matchMedia("(display-mode: standalone)").matches ||
+            navigator.standalone === true
+    };
+}
+
+function definirEstadoPush(id, mensagem, estado) {
+
+    const elemento = document.getElementById(id);
+
+    if (!elemento) return;
+
+    elemento.textContent = mensagem;
+
+    elemento.classList.remove(
+        "push-state-success",
+        "push-state-error",
+        "push-state-warning",
+        "push-state-loading"
+    );
+
+    elemento.classList.add("push-state-" + estado);
+}
+
+async function diagnosticarPush() {
+
+    painelDiagnosticoPush.hidden = false;
+
+    const seguro = window.isSecureContext;
+
+    const compativel =
+        "Notification" in window &&
+        "serviceWorker" in navigator &&
+        "PushManager" in window;
+
+    definirEstadoPush(
+        "push-check-https",
+        seguro ? "Segura" : "Insegura",
+        seguro ? "success" : "error"
+    );
+
+    definirEstadoPush(
+        "push-check-browser",
+        compativel ? "Compatível" : "Indisponível",
+        compativel ? "success" : "error"
+    );
+
+    const permissao = window.Notification?.permission;
+
+    definirEstadoPush(
+        "push-check-permission",
+        permissao === "granted"
+            ? "Autorizada"
+            : permissao === "denied"
+                ? "Bloqueada"
+                : permissao === "default"
+                    ? "Pendente"
+                    : "Indisponível",
+        permissao === "granted"
+            ? "success"
+            : permissao === "denied"
+                ? "error"
+                : "warning"
+    );
+
+    definirEstadoPush(
+        "push-check-worker",
+        "Verificando...",
+        "loading"
+    );
+
+    definirEstadoPush(
+        "push-check-subscription",
+        "Verificando...",
+        "loading"
+    );
+
+    try {
+
+        const registro =
+            "serviceWorker" in navigator
+                ? await navigator.serviceWorker.getRegistration()
+                : null;
+
+        const ativo =
+            registro?.active?.state === "activated";
+
+        definirEstadoPush(
+            "push-check-worker",
+            ativo ? "Ativo" : "Inativo",
+            ativo ? "success" : "error"
+        );
+
+        const inscricao = ativo && compativel
+            ? await registro.pushManager.getSubscription()
+            : null;
+
+        definirEstadoPush(
+            "push-check-subscription",
+            inscricao
+                ? "Inscrição local encontrada"
+                : "Não inscrito",
+            "warning"
+        );
+
+    } catch (erro) {
+
+        console.error("Erro no diagnóstico push:", erro);
+
+        definirEstadoPush(
+            "push-check-worker",
+            "Falha na verificação",
+            "error"
+        );
+
+        definirEstadoPush(
+            "push-check-subscription",
+            "Não verificado",
+            "warning"
+        );
+
+    }
+}
+
+document.getElementById("push-recheck")
+    ?.addEventListener("click", diagnosticarPush);
+
+window.addEventListener("focus", function () {
+
+    if (painelDiagnosticoPush &&
+        !painelDiagnosticoPush.hidden) {
+
+        diagnosticarPush();
+
+    }
+});
 const abrirNotificacoesOriginal =
     document.getElementById("abrir-notificacoes");
 
@@ -4222,6 +4376,7 @@ abrirNotificacoesOriginal?.addEventListener(
     function () {
         configuracaoPush.hidden = false;
         atualizarEstadoPush();
+        diagnosticarPush();
     }
 );
 
@@ -4229,6 +4384,7 @@ document.getElementById("sininho-topo")
     ?.addEventListener("click", function () {
         configuracaoPush.hidden = false;
         atualizarEstadoPush();
+        diagnosticarPush();
     });
 
 /* VOLTAR AO FEED PELA NAVEGAÇÃO */
