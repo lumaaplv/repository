@@ -1,39 +1,76 @@
-
 /* =========================================
    LUMA — SERVICE WORKER
-   NOTIFICAÇÕES PUSH
+   NOTIFICAÇÕES PUSH V2
    ========================================= */
 
 self.addEventListener("push", function (event) {
 
-    let dados = {};
+    event.waitUntil((async function () {
 
-    try {
-        dados = event.data
-            ? event.data.json()
-            : {};
-    } catch (erro) {
-        console.error("Erro ao ler push:", erro);
-    }
+        let dados = {};
 
-    const titulo = "LUMA | Comunidade";
+        try {
 
-    const opcoes = {
-        body: dados.body || "Você tem uma nova notificação.",
-        icon: "./icons/icon-192.png",
-        badge: "./icons/icon-192.png",
-        tag: dados.tag || "luma-notificacao",
-        data: {
-            url: "./feed.html"
+            dados = event.data
+                ? event.data.json()
+                : {};
+
+        } catch (erro) {
+
+            console.error("Erro ao interpretar push:", erro);
+
         }
-    };
 
-    event.waitUntil(
-        self.registration.showNotification(
-            titulo,
-            opcoes
-        )
-    );
+        const titulo =
+            dados.title || "LUMA | Comunidade";
+
+        const opcoes = {
+            body: dados.body ||
+                "Você tem uma nova notificação.",
+
+            icon: new URL(
+                "./icons/icon-192.png",
+                self.registration.scope
+            ).href,
+
+            badge: new URL(
+                "./icons/icon-192.png",
+                self.registration.scope
+            ).href,
+
+            tag: dados.tag ||
+                "luma-" + crypto.randomUUID(),
+
+            data: {
+                url: new URL(
+                    "./feed.html",
+                    self.registration.scope
+                ).href
+            }
+        };
+
+        try {
+
+            await self.registration.showNotification(
+                titulo,
+                opcoes
+            );
+
+            console.log("LUMA: notificação exibida.");
+
+        } catch (erro) {
+
+            console.error(
+                "LUMA: falha ao exibir notificação:",
+                erro
+            );
+
+            throw erro;
+
+        }
+
+    })());
+
 });
 
 /* ABRIR LUMA AO CLICAR NA NOTIFICAÇÃO */
