@@ -212,6 +212,150 @@
         font-size: 18px;
     }
 }
+        /* LUMA — DIAGNÓSTICO DE NOTIFICAÇÕES PUSH */
+
+.push-diagnostics {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid var(--luma-border, #d5dce5);
+}
+
+.push-diagnostics[hidden],
+.push-help[hidden],
+#push-test[hidden] {
+    display: none !important;
+}
+
+.push-diagnostics h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    margin: 0 0 16px;
+    color: var(--luma-text, inherit);
+}
+
+.push-diagnostics h3 svg {
+    width: 19px;
+    height: 19px;
+    color: #DB4786;
+}
+
+.push-diagnostic-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--luma-border, #d5dce5);
+    font-size: 13px;
+}
+
+.push-diagnostic-row > span:first-child {
+    flex: 1;
+}
+
+.push-diagnostic-row > span:last-child {
+    text-align: right;
+    font-weight: 600;
+}
+
+.push-state-success {
+    color: #259B72;
+}
+
+.push-state-error {
+    color: #D94B64;
+}
+
+.push-state-warning {
+    color: #B88932;
+}
+
+.push-state-loading {
+    opacity: 0.65;
+}
+
+.push-help {
+    margin-top: 18px;
+    padding: 16px;
+    border: 1px solid rgba(219, 71, 134, 0.25);
+    border-radius: 14px;
+    background: rgba(219, 71, 134, 0.07);
+}
+
+.push-help h4 {
+    font-size: 14px;
+    margin: 0 0 10px;
+    color: #DB4786;
+}
+
+#push-help-content {
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+#push-help-content ol {
+    padding-left: 20px;
+    margin: 8px 0;
+}
+
+#push-recheck,
+#push-test {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: 12px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s ease;
+}
+
+#push-recheck {
+    background: transparent;
+    color: var(--luma-text, inherit);
+    border: 1px solid var(--luma-border, #d5dce5);
+}
+
+#push-test {
+    background: #C43D78;
+    color: #ffffff;
+    border: none;
+}
+
+#push-recheck svg,
+#push-test svg {
+    width: 16px;
+    height: 16px;
+}
+
+#push-recheck:disabled,
+#push-test:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+    .push-diagnostic-row {
+        font-size: 12px;
+        gap: 10px;
+    }
+
+    .push-help {
+        padding: 12px;
+    }
+
+    #push-recheck,
+    #push-test {
+        min-height: 44px;
+    }
+}
     </style>
 </head>
 
