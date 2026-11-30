@@ -4177,7 +4177,10 @@ botaoAtivarPush?.addEventListener("click", async function () {
         }
 
         const registro =
-            await navigator.serviceWorker.ready;
+            await limitarTempoPush(
+    navigator.serviceWorker.ready,
+    15000
+);
 
         let inscricao =
             await registro.pushManager.getSubscription();
@@ -4202,13 +4205,16 @@ botaoAtivarPush?.addEventListener("click", async function () {
             );
         }
 
-        const { data, error } =
-            await supabaseClient.functions.invoke(
-                "register-push",
-                {
-                    body: inscricao.toJSON()
-                }
-            );
+      const { data, error } =
+    await limitarTempoPush(
+        supabaseClient.functions.invoke(
+            "register-push",
+            {
+                body: inscricao.toJSON()
+            }
+        ),
+        15000
+    );
 
         if (error || !data?.success) {
             throw new Error(
@@ -4234,6 +4240,29 @@ botaoAtivarPush?.addEventListener("click", async function () {
 });
 
 /* LUMA — SISTEMA DE DIAGNÓSTICO PUSH */
+    function limitarTempoPush(promessa, tempo = 15000) {
+
+    let temporizador;
+
+    const limite = new Promise((_, reject) => {
+
+        temporizador = setTimeout(() => {
+
+            reject(new Error(
+                "Tempo limite de operação atingido."
+            ));
+
+        }, tempo);
+
+    });
+
+    return Promise.race([
+        promessa,
+        limite
+    ]).finally(() => {
+        clearTimeout(temporizador);
+    });
+}
 
 const painelDiagnosticoPush =
     document.getElementById("push-diagnostics");
@@ -4621,13 +4650,16 @@ document.getElementById("push-help-content")
                 throw new Error("Inscrição não encontrada.");
             }
 
-            const { data, error } =
-                await supabaseClient.functions.invoke(
-                    "register-push",
-                    {
-                        body: inscricao.toJSON()
-                    }
-                );
+const { data, error } =
+    await limitarTempoPush(
+        supabaseClient.functions.invoke(
+            "register-push",
+            {
+                body: inscricao.toJSON()
+            }
+        ),
+        15000
+    );
 
             if (error || data?.success !== true) {
                 throw new Error("Falha no cadastro.");
