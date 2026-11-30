@@ -4255,6 +4255,115 @@ function definirEstadoPush(id, mensagem, estado) {
 
     elemento.classList.add("push-state-" + estado);
 }
+    /* LUMA — ORIENTAÇÕES PARA NOTIFICAÇÕES */
+
+function exibirAjudaPush(seguro, compativel, permissao, ativo, inscricao) {
+
+    const ajuda = document.getElementById("push-help");
+    const conteudo = document.getElementById("push-help-content");
+
+    const dispositivo = identificarDispositivoPush();
+
+    let mensagem = "";
+
+    if (!seguro) {
+
+        mensagem = `
+            <p>As notificações exigem uma conexão segura.</p>
+            <p>Acesse o LUMA pelo endereço:</p>
+            <a href="https://lumaaplv.com.br">
+                https://lumaaplv.com.br
+            </a>
+        `;
+
+    } else if (dispositivo.ios && !dispositivo.instalado) {
+
+        mensagem = `
+            <p>Para receber notificações no iPhone ou iPad:</p>
+            <ol>
+                <li>Abra o LUMA no Safari.</li>
+                <li>Toque em Compartilhar.</li>
+                <li>Selecione Adicionar à Tela de Início.</li>
+                <li>Abra o LUMA pelo novo ícone.</li>
+                <li>Ative as notificações.</li>
+            </ol>
+            <p>É necessário utilizar iOS ou iPadOS 16.4 ou superior.</p>
+        `;
+
+    } else if (!compativel) {
+
+        mensagem = `
+            <p>Seu navegador não oferece suporte às notificações push neste momento.</p>
+            <p>Atualize o navegador e o sistema operacional do dispositivo.</p>
+        `;
+
+    } else if (permissao === "denied") {
+
+        if (dispositivo.ios) {
+
+            mensagem = `
+                <ol>
+                    <li>Abra os Ajustes do iPhone.</li>
+                    <li>Entre em Notificações.</li>
+                    <li>Procure pelo LUMA.</li>
+                    <li>Ative Permitir Notificações.</li>
+                    <li>Retorne ao LUMA e verifique novamente.</li>
+                </ol>
+                <p>Se o LUMA não aparecer, verifique a instalação pela tela de início.</p>
+            `;
+
+        } else if (dispositivo.android) {
+
+            mensagem = `
+                <ol>
+                    <li>Abra o LUMA no navegador.</li>
+                    <li>Toque no ícone ao lado do endereço.</li>
+                    <li>Abra as permissões do site.</li>
+                    <li>Permita as notificações ou redefina as permissões.</li>
+                    <li>Verifique também as permissões do navegador nas configurações do Android.</li>
+                    <li>Retorne ao LUMA e tente novamente.</li>
+                </ol>
+            `;
+
+        } else {
+
+            mensagem = `
+                <ol>
+                    <li>Clique no ícone ao lado da barra de endereço.</li>
+                    <li>Abra as configurações do site.</li>
+                    <li>Localize Notificações.</li>
+                    <li>Selecione Permitir.</li>
+                    <li>Recarregue a página.</li>
+                </ol>
+            `;
+
+        }
+
+    } else if (!ativo) {
+
+        mensagem = `
+            <p>O serviço de notificações ainda não está ativo.</p>
+            <p>Recarregue a página e clique em Verificar novamente.</p>
+        `;
+
+    } else if (permissao === "default") {
+
+        mensagem = `
+            <p>Clique em Ativar notificações e autorize a solicitação apresentada pelo dispositivo.</p>
+        `;
+
+    } else if (!inscricao) {
+
+        mensagem = `
+            <p>As notificações estão autorizadas, mas este dispositivo ainda não possui uma inscrição push.</p>
+            <p>Clique em Ativar notificações para concluir o cadastro.</p>
+        `;
+
+    }
+
+    conteudo.innerHTML = mensagem;
+    ajuda.hidden = mensagem === "";
+}
 
 async function diagnosticarPush() {
 
@@ -4336,6 +4445,13 @@ async function diagnosticarPush() {
                 : "Não inscrito",
             "warning"
         );
+        exibirAjudaPush(
+    seguro,
+    compativel,
+    permissao,
+    ativo,
+    inscricao
+);
 
     } catch (erro) {
 
