@@ -4582,6 +4582,14 @@ exibirAjudaPush(
     registradoNoServidor,
     falhaVerificacao
 );
+        document.getElementById("push-test").hidden = !(
+    seguro &&
+    compativel &&
+    ativo &&
+    permissao === "granted" &&
+    registradoNoServidor &&
+    !falhaVerificacao
+);
 
     } catch (erro) {
 
@@ -4686,6 +4694,103 @@ const { data, error } =
         }
 
     });
+    /* LUMA — NOTIFICAÇÃO DE TESTE */
+
+const botaoTestePush =
+    document.getElementById("push-test");
+
+let enviandoTestePush = false;
+
+botaoTestePush?.addEventListener("click", async function () {
+
+    if (enviandoTestePush) return;
+
+    const status =
+        document.getElementById("status-push");
+
+    enviandoTestePush = true;
+    botaoTestePush.disabled = true;
+
+    status.textContent =
+        "Enviando notificação de teste...";
+
+    try {
+
+        if (Notification.permission !== "granted") {
+            throw new Error("Permissão não concedida.");
+        }
+
+        const registro = await limitarTempoPush(
+            navigator.serviceWorker.getRegistration()
+        );
+
+        const inscricao = await limitarTempoPush(
+            registro?.pushManager.getSubscription()
+        );
+
+        if (!inscricao) {
+            throw new Error("Dispositivo não inscrito.");
+        }
+
+        const { data, error } = await limitarTempoPush(
+            supabaseClient.functions.invoke(
+                "test-push",
+                {
+                    body: {
+                        endpoint: inscricao.endpoint
+                    }
+                }
+            ),
+            15000
+        );
+
+        if (error) {
+
+            const codigo = error.context?.status;
+
+            if (codigo === 429) {
+                throw new Error(
+                    "Aguarde 60 segundos antes de realizar outro teste."
+                );
+            }
+
+            if (codigo === 410) {
+                throw new Error(
+                    "A inscrição deste dispositivo expirou."
+                );
+            }
+
+            if (codigo === 404) {
+                throw new Error(
+                    "Dispositivo não registrado nesta conta."
+                );
+            }
+
+            throw new Error(
+                "Não foi possível enviar a notificação de teste."
+            );
+        }
+
+        if (data?.success !== true) {
+            throw new Error("Falha no envio do teste.");
+        }
+
+        status.textContent =
+            "Notificação enviada ao serviço push. Verifique se ela apareceu no seu dispositivo.";
+
+    } catch (erro) {
+
+        status.textContent =
+            erro.message || "Não foi possível realizar o teste.";
+
+    } finally {
+
+        enviandoTestePush = false;
+        botaoTestePush.disabled = false;
+
+    }
+
+});
 const abrirNotificacoesOriginal =
     document.getElementById("abrir-notificacoes");
 
