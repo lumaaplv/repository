@@ -582,6 +582,57 @@ html[data-theme="light"] #unblock-user-name {
         border-radius: 20px;
     }
 }
+        /* LUMA — SESSÃO E CONTA */
+
+#logout-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    min-height: 46px;
+    padding: 12px 18px;
+    margin-top: 16px;
+    background: transparent;
+    color: #D94B64;
+    border: 1px solid #D94B64;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease,
+                opacity 0.2s ease;
+}
+
+#logout-button:hover {
+    background: rgba(217, 75, 100, 0.09);
+}
+
+#logout-button:focus-visible {
+    outline: 2px solid #D94B64;
+    outline-offset: 3px;
+}
+
+#logout-button svg {
+    width: 18px;
+    height: 18px;
+}
+
+#logout-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#logout-status {
+    font-size: 13px;
+    line-height: 1.6;
+    margin-top: 10px;
+    color: var(--luma-text-secondary, inherit);
+}
+
+#logout-status:empty {
+    display: none;
+}
     </style>
 
     <!-- LUMA — CONFIGURAÇÃO PWA -->
