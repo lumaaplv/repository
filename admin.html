@@ -824,7 +824,85 @@ html[data-theme="light"] .delivery-skipped {
     <div id="announcements-container"></div>
 
 </div>
+<!-- LUMA — PAINEL DE MODERAÇÃO -->
 
+<div id="painel-denuncias" hidden>
+
+    <div class="admin-stats report-stats">
+
+        <div class="stat-card">
+            <strong id="reports-pending-count">—</strong>
+            Pendentes
+        </div>
+
+        <div class="stat-card">
+            <strong id="reports-review-count">—</strong>
+            Em análise
+        </div>
+
+        <div class="stat-card">
+            <strong id="reports-resolved-count">—</strong>
+            Resolvidas
+        </div>
+
+        <div class="stat-card">
+            <strong id="reports-dismissed-count">—</strong>
+            Arquivadas
+        </div>
+
+    </div>
+
+    <section class="request-card report-filters">
+
+        <h2>Fila de moderação</h2>
+
+        <p>
+            Analise as denúncias e proteja a segurança
+            da Comunidade LUMA.
+        </p>
+
+        <label for="report-status-filter">
+            Status
+        </label>
+
+        <select id="report-status-filter">
+            <option value="pending">Pendentes</option>
+            <option value="under_review">Em análise</option>
+            <option value="resolved">Resolvidas</option>
+            <option value="dismissed">Arquivadas</option>
+            <option value="all">Todas as denúncias</option>
+        </select>
+
+        <button type="button"
+                id="refresh-reports"
+                class="delivery-refresh">
+
+            <i data-lucide="refresh-cw"></i>
+            Atualizar denúncias
+
+        </button>
+
+    </section>
+
+    <p id="reports-message" role="status"></p>
+
+    <div id="reports-container" aria-busy="false"></div>
+
+    <div class="reports-pagination">
+
+        <button type="button" id="reports-previous" disabled>
+            Anterior
+        </button>
+
+        <span id="reports-page">Página 1</span>
+
+        <button type="button" id="reports-next" disabled>
+            Próxima
+        </button>
+
+    </div>
+
+</div>
     </section>
 
 </main>
