@@ -1293,6 +1293,173 @@ botaoConfirmarDesbloqueio.addEventListener("click", async function () {
     }
 
 });
+    /* LUMA — SISTEMA DE LOGOUT */
+
+const botaoLogout = document.getElementById("logout-button");
+const modalLogout = document.getElementById("logout-modal");
+const confirmarLogout = document.getElementById("confirm-logout");
+const cancelarLogout = document.getElementById("cancel-logout");
+const statusLogout = document.getElementById("logout-modal-status");
+
+let processandoLogout = false;
+
+function limitarTempoLogout(promessa, tempo = 5000) {
+
+    let temporizador;
+
+    const limite = new Promise((_, reject) => {
+        temporizador = setTimeout(() => {
+            reject(new Error("Tempo limite atingido."));
+        }, tempo);
+    });
+
+    return Promise.race([promessa, limite]).finally(() => {
+        clearTimeout(temporizador);
+    });
+}
+
+/* DESVINCULAR NOTIFICAÇÕES */
+
+async function desvincularPushLogout() {
+
+    if (!("serviceWorker" in navigator)) {
+        return true;
+    }
+
+    try {
+
+        const registro = await limitarTempoLogout(
+            navigator.serviceWorker.getRegistration()
+        );
+
+        if (!registro?.pushManager) return true;
+
+        const inscricao = await limitarTempoLogout(
+            registro.pushManager.getSubscription()
+        );
+
+        if (!inscricao) return true;
+
+        let servidorSeguro = false;
+        let dispositivoSeguro = false;
+
+        try {
+
+            const { error } = await limitarTempoLogout(
+                supabaseClient.rpc(
+                    "unregister_push_subscription",
+                    {
+                        p_endpoint: inscricao.endpoint
+                    }
+                )
+            );
+
+            servidorSeguro = !error;
+
+        } catch {
+            servidorSeguro = false;
+        }
+
+        try {
+
+            dispositivoSeguro = await limitarTempoLogout(
+                inscricao.unsubscribe()
+            );
+
+        } catch {
+            dispositivoSeguro = false;
+        }
+
+        return servidorSeguro || dispositivoSeguro;
+
+    } catch {
+
+        return false;
+
+    }
+}
+
+/* ABRIR E FECHAR MODAL */
+
+botaoLogout.addEventListener("click", function () {
+
+    statusLogout.textContent = "";
+    modalLogout.showModal();
+
+});
+
+cancelarLogout.addEventListener("click", function () {
+
+    if (!processandoLogout) {
+        modalLogout.close();
+    }
+
+});
+
+modalLogout.addEventListener("cancel", function (evento) {
+
+    if (processandoLogout) {
+        evento.preventDefault();
+    }
+
+});
+
+/* CONFIRMAR SAÍDA DA CONTA */
+
+confirmarLogout.addEventListener("click", async function () {
+
+    if (processandoLogout) return;
+
+    processandoLogout = true;
+
+    confirmarLogout.disabled = true;
+    cancelarLogout.disabled = true;
+    botaoLogout.disabled = true;
+
+    confirmarLogout.textContent = "Saindo...";
+    statusLogout.textContent = "Encerrando sua sessão com segurança...";
+
+    try {
+
+        const pushDesvinculado =
+            await desvincularPushLogout();
+
+        const { error } =
+            await supabaseClient.auth.signOut({
+                scope: "local"
+            });
+
+        if (error) throw error;
+
+        if (!pushDesvinculado) {
+
+            alert(
+                "Sua sessão foi encerrada, mas não foi possível " +
+                "confirmar a desativação das notificações deste dispositivo."
+            );
+
+        }
+
+        window.location.replace("login.html");
+
+    } catch {
+
+        statusLogout.textContent =
+            "Não foi possível sair da conta. Tente novamente.";
+
+    } finally {
+
+        processandoLogout = false;
+
+        confirmarLogout.disabled = false;
+        cancelarLogout.disabled = false;
+        botaoLogout.disabled = false;
+
+        confirmarLogout.textContent = "Sair da conta";
+
+    }
+
+});
 /* PREFERÊNCIAS DE APARÊNCIA */
 
 const opcoesAparencia = document.querySelectorAll(
