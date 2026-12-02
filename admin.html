@@ -667,6 +667,213 @@ html[data-theme="light"] .delivery-failed {
 html[data-theme="light"] .delivery-skipped {
     color: #526773;
 }
+        /* =========================================
+   LUMA — PAINEL DE MODERAÇÃO
+   ========================================= */
+
+.report-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.report-filters h2 {
+    margin-top: 0;
+}
+
+.report-filters label {
+    display: block;
+    margin: 20px 0 8px;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--luma-text);
+}
+
+#report-status-filter {
+    width: 100%;
+    min-height: 46px;
+    padding: 12px 14px;
+    background: var(--luma-input);
+    color: var(--luma-text);
+    border: 1px solid var(--luma-border);
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    cursor: pointer;
+}
+
+#report-status-filter:focus {
+    border-color: var(--luma-accent);
+    box-shadow: 0 0 0 3px rgba(216, 62, 124, 0.12);
+}
+
+#refresh-reports {
+    margin-top: 16px;
+    margin-bottom: 0;
+}
+
+/* CARTÕES DE DENÚNCIAS */
+
+.report-card {
+    background: var(--luma-card);
+    border: 1px solid var(--luma-border);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 18px;
+    box-shadow: var(--luma-shadow);
+    overflow-wrap: anywhere;
+}
+
+.report-card h3 {
+    color: var(--luma-text);
+    font-size: 19px;
+    margin: 14px 0;
+}
+
+.report-card p {
+    color: var(--luma-text-secondary);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.report-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.report-priority {
+    display: inline-flex;
+    align-items: center;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.report-priority-critical {
+    background: #A52D45;
+    color: #FFFFFF;
+}
+
+.report-priority-high {
+    background: rgba(217, 75, 100, 0.15);
+    color: #F1A0AD;
+}
+
+.report-priority-medium {
+    background: rgba(184, 137, 50, 0.15);
+    color: #F3D675;
+}
+
+.report-priority-low,
+.report-priority-other {
+    background: var(--luma-tag-bg);
+    color: var(--luma-tag-text);
+}
+
+html[data-theme="light"] .report-priority-high {
+    color: #A52D45;
+}
+
+html[data-theme="light"] .report-priority-medium {
+    color: #87620C;
+}
+
+.report-description {
+    background: var(--luma-input);
+    border: 1px solid var(--luma-border);
+    padding: 14px;
+    border-radius: 12px;
+    white-space: pre-wrap;
+    line-height: 1.7;
+}
+
+.report-review-button {
+    width: 100%;
+    min-height: 44px;
+    margin-top: 18px;
+    padding: 12px 18px;
+    border: none;
+    border-radius: 12px;
+    background: var(--luma-accent);
+    color: var(--luma-accent-text);
+    font-weight: 800;
+}
+
+.report-review-button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* MENSAGENS E PAGINAÇÃO */
+
+#reports-message {
+    color: var(--luma-text-secondary);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+#reports-message:empty {
+    display: none;
+}
+
+.reports-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 24px;
+    padding-bottom: 20px;
+}
+
+.reports-pagination button {
+    background: var(--luma-card);
+    color: var(--luma-accent);
+    border: 1px solid var(--luma-border);
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.reports-pagination button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+#reports-page {
+    color: var(--luma-text-secondary);
+    font-size: 13px;
+}
+
+/* RESPONSIVIDADE */
+
+@media (max-width: 600px) {
+
+    .report-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .report-card {
+        padding: 18px;
+    }
+
+    .report-card h3 {
+        font-size: 17px;
+    }
+
+    #report-status-filter {
+        font-size: 16px;
+    }
+
+    .reports-pagination button {
+        padding: 10px 14px;
+        min-height: 44px;
+    }
+}
     </style>
 </head>
 
