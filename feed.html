@@ -5065,7 +5065,9 @@ if (!pushDesvinculado) {
     );
 }
             const { error } =
-                await supabaseClient.auth.signOut();
+    await supabaseClient.auth.signOut({
+        scope: "local"
+    });
 
             if (error) {
                 mensagem.textContent =
