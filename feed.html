@@ -4988,9 +4988,82 @@ document.addEventListener("DOMContentLoaded", () => {
 
     });
 
+    /* LUMA — DESVINCULAR PUSH AO SAIR */
+
+async function desvincularPushAoSair() {
+
+    if (!("serviceWorker" in navigator)) {
+        return true;
+    }
+
+    try {
+
+        const registro = await limitarTempoPush(
+            navigator.serviceWorker.getRegistration(),
+            5000
+        );
+
+        if (!registro) return true;
+
+        const inscricao = await limitarTempoPush(
+            registro.pushManager.getSubscription(),
+            5000
+        );
+
+        if (!inscricao) return true;
+
+        let servidorSeguro = false;
+        let dispositivoSeguro = false;
+
+        try {
+
+            const { error } = await limitarTempoPush(
+                supabaseClient.rpc(
+                    "unregister_push_subscription",
+                    {
+                        p_endpoint: inscricao.endpoint
+                    }
+                ),
+                5000
+            );
+
+            servidorSeguro = !error;
+
+        } catch {
+            servidorSeguro = false;
+        }
+
+        try {
+
+            dispositivoSeguro = await limitarTempoPush(
+                inscricao.unsubscribe(),
+                5000
+            );
+
+        } catch {
+            dispositivoSeguro = false;
+        }
+
+        return servidorSeguro || dispositivoSeguro;
+
+    } catch {
+
+        return false;
+
+    }
+}
+
     document.getElementById("guidelines-logout-button")
         .addEventListener("click", async () => {
+const pushDesvinculado =
+    await desvincularPushAoSair();
 
+if (!pushDesvinculado) {
+    alert(
+        "Não foi possível confirmar a desativação das notificações. " +
+        "Por segurança, verifique as permissões deste dispositivo."
+    );
+}
             const { error } =
                 await supabaseClient.auth.signOut();
 
