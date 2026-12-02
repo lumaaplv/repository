@@ -1403,11 +1403,177 @@ tabComunicados.addEventListener("click", async function () {
 
 });
 
-tabDenuncias.addEventListener("click", function () {
+tabDenuncias.addEventListener("click", async function () {
 
     selecionarAbaAdmin("denuncias");
 
+    await carregarDenuncias();
+
 });
+    /* =========================================
+   LUMA — SISTEMA DE MODERAÇÃO
+   ========================================= */
+
+const listaDenuncias =
+    document.getElementById("reports-container");
+
+const mensagemDenuncias =
+    document.getElementById("reports-message");
+
+const filtroDenuncias =
+    document.getElementById("report-status-filter");
+
+const botaoAtualizarDenuncias =
+    document.getElementById("refresh-reports");
+
+const botaoDenunciasAnterior =
+    document.getElementById("reports-previous");
+
+const botaoDenunciasProxima =
+    document.getElementById("reports-next");
+
+let denuncias = [];
+let estatisticasDenuncias = null;
+let paginaDenuncias = 0;
+let carregandoDenuncias = false;
+
+const LIMITE_DENUNCIAS = 20;
+
+/* CARREGAR ESTATÍSTICAS */
+
+async function carregarEstatisticasDenuncias() {
+
+    const { data, error } = await supabaseClient.rpc(
+        "get_admin_report_stats"
+    );
+
+    if (error || !data) {
+
+        estatisticasDenuncias = null;
+
+        [
+            "reports-pending-count",
+            "reports-review-count",
+            "reports-resolved-count",
+            "reports-dismissed-count"
+        ].forEach(id => {
+            document.getElementById(id).textContent = "—";
+        });
+
+        throw new Error("Não foi possível carregar as estatísticas.");
+    }
+
+    estatisticasDenuncias = data;
+
+    document.getElementById(
+        "reports-pending-count"
+    ).textContent = data.pending;
+
+    document.getElementById(
+        "reports-review-count"
+    ).textContent = data.under_review;
+
+    document.getElementById(
+        "reports-resolved-count"
+    ).textContent = data.resolved;
+
+    document.getElementById(
+        "reports-dismissed-count"
+    ).textContent = data.dismissed;
+
+}
+
+/* CARREGAR DENÚNCIAS */
+
+async function carregarDenuncias() {
+
+    if (carregandoDenuncias) return;
+
+    carregandoDenuncias = true;
+
+    listaDenuncias.setAttribute("aria-busy", "true");
+
+    mensagemDenuncias.textContent =
+        "Carregando denúncias...";
+
+    botaoAtualizarDenuncias.disabled = true;
+    botaoDenunciasAnterior.disabled = true;
+    botaoDenunciasProxima.disabled = true;
+    filtroDenuncias.disabled = true;
+
+    listaDenuncias.replaceChildren();
+
+    try {
+
+        await carregarEstatisticasDenuncias();
+
+        const status = filtroDenuncias.value;
+
+        const { data, error } =
+            await supabaseClient.rpc(
+                "get_admin_reports",
+                {
+                    p_status: status === "all"
+                        ? null
+                        : status,
+
+                    p_limit: LIMITE_DENUNCIAS,
+
+                    p_offset:
+                        paginaDenuncias * LIMITE_DENUNCIAS
+                }
+            );
+
+        if (error) throw error;
+
+        denuncias = data || [];
+
+        mensagemDenuncias.textContent =
+            denuncias.length === 0
+                ? "Nenhuma denúncia nesta categoria."
+                : denuncias.length +
+                  " denúncia(s) nesta página.";
+
+        const total = Number(
+            estatisticasDenuncias[
+                status === "all" ? "total" : status
+            ] || 0
+        );
+
+        document.getElementById(
+            "reports-page"
+        ).textContent =
+            "Página " + (paginaDenuncias + 1);
+
+        botaoDenunciasAnterior.disabled =
+            paginaDenuncias === 0;
+
+        botaoDenunciasProxima.disabled =
+            (paginaDenuncias + 1) *
+            LIMITE_DENUNCIAS >= total;
+
+    } catch (error) {
+
+        denuncias = [];
+
+        mensagemDenuncias.textContent =
+            "Não foi possível carregar as denúncias.";
+
+        listaDenuncias.replaceChildren();
+
+    } finally {
+
+        carregandoDenuncias = false;
+
+        listaDenuncias.setAttribute(
+            "aria-busy", "false"
+        );
+
+        botaoAtualizarDenuncias.disabled = false;
+        filtroDenuncias.disabled = false;
+
+    }
+}
 /* SALVAR COMUNICADO */
 
 formularioComunicado.addEventListener("submit", async function(event) {
