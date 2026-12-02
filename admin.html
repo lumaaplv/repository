@@ -1482,7 +1482,152 @@ async function carregarEstatisticasDenuncias() {
     ).textContent = data.dismissed;
 
 }
+/* RENDERIZAR DENÚNCIAS */
 
+const categoriasDenuncias = {
+
+    dangerous_medical_advice: {
+        titulo: "Orientação médica perigosa",
+        prioridade: "Crítica",
+        classe: "critical"
+    },
+
+    privacy_violation: {
+        titulo: "Violação de privacidade",
+        prioridade: "Alta",
+        classe: "high"
+    },
+
+    medical_misinformation: {
+        titulo: "Desinformação médica",
+        prioridade: "Alta",
+        classe: "high"
+    },
+
+    harassment_discrimination: {
+        titulo: "Assédio ou discriminação",
+        prioridade: "Alta",
+        classe: "high"
+    },
+
+    inappropriate_content: {
+        titulo: "Conteúdo inapropriado",
+        prioridade: "Média",
+        classe: "medium"
+    },
+
+    spam: {
+        titulo: "Spam",
+        prioridade: "Baixa",
+        classe: "low"
+    },
+
+    other: {
+        titulo: "Outros motivos",
+        prioridade: "A avaliar",
+        classe: "other"
+    }
+
+};
+
+const statusDenuncias = {
+    pending: "Pendente",
+    under_review: "Em análise",
+    resolved: "Resolvida",
+    dismissed: "Arquivada"
+};
+
+const tiposDenuncias = {
+    post: "Publicação",
+    comment: "Comentário",
+    profile: "Perfil"
+};
+
+function renderizarDenuncias() {
+
+    listaDenuncias.replaceChildren();
+
+    denuncias.forEach(function (item) {
+
+        const categoria =
+            categoriasDenuncias[item.reason] ||
+            categoriasDenuncias.other;
+
+        const card = document.createElement("article");
+        card.className = "report-card";
+
+        const cabecalho = document.createElement("div");
+        cabecalho.className = "report-card-header";
+
+        const prioridade = document.createElement("span");
+
+        prioridade.className =
+            "report-priority report-priority-" +
+            categoria.classe;
+
+        prioridade.textContent =
+            "Prioridade: " + categoria.prioridade;
+
+        const status = document.createElement("span");
+        status.className = "status-label";
+
+        status.textContent =
+            statusDenuncias[item.status] || "Desconhecido";
+
+        cabecalho.append(prioridade, status);
+
+        const titulo = document.createElement("h3");
+        titulo.textContent = categoria.titulo;
+
+        const tipo = document.createElement("p");
+
+        tipo.textContent =
+            "Tipo de denúncia: " +
+            (tiposDenuncias[item.target_type] || "Outro");
+
+        const data = document.createElement("p");
+
+        data.textContent =
+            "Recebida em: " +
+            new Date(item.created_at)
+                .toLocaleString("pt-BR");
+
+        const descricao = document.createElement("div");
+        descricao.className = "report-description";
+
+        descricao.textContent =
+            item.description ||
+            "Nenhuma descrição complementar.";
+
+        const botao = document.createElement("button");
+
+        botao.type = "button";
+        botao.className = "report-review-button";
+
+        botao.textContent =
+            item.status === "resolved" ||
+            item.status === "dismissed"
+                ? "Visualizar decisão"
+                : "Analisar denúncia";
+
+        botao.dataset.reportId = item.id;
+
+        botao.disabled = true;
+
+        card.append(
+            cabecalho,
+            titulo,
+            tipo,
+            data,
+            descricao,
+            botao
+        );
+
+        listaDenuncias.appendChild(card);
+
+    });
+
+}
 /* CARREGAR DENÚNCIAS */
 
 async function carregarDenuncias() {
@@ -1527,6 +1672,7 @@ async function carregarDenuncias() {
         if (error) throw error;
 
         denuncias = data || [];
+        renderizarDenuncias();
 
         mensagemDenuncias.textContent =
             denuncias.length === 0
