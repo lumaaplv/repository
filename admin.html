@@ -1355,7 +1355,8 @@ const tabComunicados = document.getElementById("tab-comunicados");
 
 const painelVerificacoes = document.getElementById("painel-verificacoes");
 const painelComunicados = document.getElementById("painel-comunicados");
-
+const tabDenuncias = document.getElementById("tab-denuncias");
+const painelDenuncias = document.getElementById("painel-denuncias");
 const formularioComunicado = document.getElementById("announcement-form");
 const mensagemComunicado = document.getElementById("announcement-message");
 
@@ -1363,30 +1364,50 @@ const listaComunicados = document.getElementById("announcements-container");
 
 let comunicadoEmEdicao = null;
 
-/* ALTERNAR ABAS */
+/* ALTERNAR ABAS ADMINISTRATIVAS */
 
-tabVerificacoes.addEventListener("click", function() {
+function selecionarAbaAdmin(aba) {
 
-    painelVerificacoes.hidden = false;
-    painelComunicados.hidden = true;
+    painelVerificacoes.hidden = aba !== "verificacoes";
+    painelComunicados.hidden = aba !== "comunicados";
+    painelDenuncias.hidden = aba !== "denuncias";
 
-    tabVerificacoes.classList.add("active");
-    tabComunicados.classList.remove("active");
+    tabVerificacoes.classList.toggle(
+        "active",
+        aba === "verificacoes"
+    );
+
+    tabComunicados.classList.toggle(
+        "active",
+        aba === "comunicados"
+    );
+
+    tabDenuncias.classList.toggle(
+        "active",
+        aba === "denuncias"
+    );
+
+}
+
+tabVerificacoes.addEventListener("click", function () {
+
+    selecionarAbaAdmin("verificacoes");
 
 });
 
-tabComunicados.addEventListener("click", async function() {
+tabComunicados.addEventListener("click", async function () {
 
-    painelVerificacoes.hidden = true;
-    painelComunicados.hidden = false;
-
-    tabVerificacoes.classList.remove("active");
-    tabComunicados.classList.add("active");
+    selecionarAbaAdmin("comunicados");
 
     await carregarComunicados();
 
 });
 
+tabDenuncias.addEventListener("click", function () {
+
+    selecionarAbaAdmin("denuncias");
+
+});
 /* SALVAR COMUNICADO */
 
 formularioComunicado.addEventListener("submit", async function(event) {
