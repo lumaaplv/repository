@@ -1720,6 +1720,62 @@ async function carregarDenuncias() {
 
     }
 }
+    /* LUMA — FILTROS E PAGINAÇÃO DAS DENÚNCIAS */
+
+filtroDenuncias.addEventListener("change", async function () {
+
+    paginaDenuncias = 0;
+
+    await carregarDenuncias();
+
+});
+
+botaoAtualizarDenuncias.addEventListener("click", async function () {
+
+    paginaDenuncias = 0;
+
+    await carregarDenuncias();
+
+});
+
+botaoDenunciasAnterior.addEventListener("click", async function () {
+
+    if (carregandoDenuncias || paginaDenuncias === 0) {
+        return;
+    }
+
+    paginaDenuncias--;
+
+    await carregarDenuncias();
+
+});
+
+botaoDenunciasProxima.addEventListener("click", async function () {
+
+    if (carregandoDenuncias || !estatisticasDenuncias) {
+        return;
+    }
+
+    const status = filtroDenuncias.value;
+
+    const total = Number(
+        estatisticasDenuncias[
+            status === "all" ? "total" : status
+        ] || 0
+    );
+
+    if (
+        (paginaDenuncias + 1) *
+        LIMITE_DENUNCIAS >= total
+    ) {
+        return;
+    }
+
+    paginaDenuncias++;
+
+    await carregarDenuncias();
+
+});
 /* SALVAR COMUNICADO */
 
 formularioComunicado.addEventListener("submit", async function(event) {
