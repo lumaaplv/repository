@@ -633,6 +633,94 @@ html[data-theme="light"] #unblock-user-name {
 #logout-status:empty {
     display: none;
 }
+        /* LUMA — MODAL DE LOGOUT */
+
+#logout-modal {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    box-sizing: border-box;
+    width: min(420px, calc(100% - 32px));
+    max-height: 90dvh;
+    overflow-y: auto;
+    padding: 28px;
+    border: 1px solid var(--luma-border, #d5dce5);
+    border-radius: 24px;
+    background: var(--luma-card, #ffffff);
+    color: var(--luma-text, #102630);
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+}
+
+#logout-modal::backdrop {
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(4px);
+}
+
+.logout-modal-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 58px;
+    height: 58px;
+    margin: 0 auto 18px;
+    border-radius: 50%;
+    background: rgba(217, 75, 100, 0.12);
+    color: #D94B64;
+}
+
+.logout-modal-icon svg {
+    width: 26px;
+    height: 26px;
+}
+
+#logout-modal h2 {
+    font-size: 22px;
+    margin: 0 0 14px;
+}
+
+#logout-modal p {
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.logout-modal-info {
+    color: var(--luma-text-secondary, #64748b);
+    font-size: 12px !important;
+}
+
+#confirm-logout,
+#cancel-logout {
+    width: 100%;
+    min-height: 44px;
+    padding: 12px;
+    margin-top: 10px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#confirm-logout {
+    background: #C73855;
+    color: #ffffff;
+    border: none;
+}
+
+#cancel-logout {
+    background: transparent;
+    color: inherit;
+    border: 1px solid var(--luma-border, #d5dce5);
+}
+
+#logout-modal button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#logout-modal-status:empty {
+    display: none;
+}
     </style>
 
     <!-- LUMA — CONFIGURAÇÃO PWA -->
@@ -844,6 +932,37 @@ html[data-theme="light"] #unblock-user-name {
 
 </section>
 </main>
+    <!-- LUMA — CONFIRMAÇÃO DE LOGOUT -->
+
+<dialog id="logout-modal" aria-labelledby="logout-title">
+
+    <div class="logout-modal-icon">
+        <i data-lucide="log-out"></i>
+    </div>
+
+    <h2 id="logout-title">Sair da conta?</h2>
+
+    <p>
+        Você será desconectado do LUMA neste dispositivo.
+        Sua conta, publicações e informações serão preservadas.
+    </p>
+
+    <p class="logout-modal-info">
+        As notificações serão desativadas neste dispositivo
+        até que sejam ativadas novamente.
+    </p>
+
+    <p id="logout-modal-status" role="status"></p>
+
+    <button type="button" id="confirm-logout">
+        Sair da conta
+    </button>
+
+    <button type="button" id="cancel-logout">
+        Cancelar
+    </button>
+
+</dialog>
     <!-- MODAL DE DESBLOQUEIO LUMA -->
 
 <dialog id="unblock-modal"
