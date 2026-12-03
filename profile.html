@@ -1498,7 +1498,155 @@ const atualizarBotao = () => {
         carregarPerfil();
 
         lucide.createIcons();
+/* =========================================
+   LUMA — INDICADOR DE CONFIGURAÇÕES
+   ========================================= */
 
+const badgeConfiguracoes =
+    document.getElementById("profile-settings-badge");
+
+const linkConfiguracoes =
+    document.getElementById("profile-settings-button");
+
+let versaoBadgeConfiguracoes = 0;
+
+function limparBadgeConfiguracoes() {
+
+    badgeConfiguracoes.hidden = true;
+
+    badgeConfiguracoes.textContent = "";
+
+    linkConfiguracoes.setAttribute(
+        "aria-label",
+        "Configurações"
+    );
+
+}
+
+async function carregarBadgeConfiguracoes() {
+
+    const versao = ++versaoBadgeConfiguracoes;
+
+    limparBadgeConfiguracoes();
+
+    try {
+
+        const {
+            data: { user },
+            error: erroAuth
+        } = await supabaseClient.auth.getUser();
+
+        if (
+            versao !== versaoBadgeConfiguracoes ||
+            erroAuth ||
+            !user
+        ) {
+            return;
+        }
+
+        const { data, error } =
+            await supabaseClient.rpc(
+                "get_my_unread_warnings_count"
+            );
+
+        if (
+            versao !== versaoBadgeConfiguracoes ||
+            error
+        ) {
+            return;
+        }
+
+        const quantidade = Number(data);
+
+        if (
+            !Number.isSafeInteger(quantidade) ||
+            quantidade <= 0
+        ) {
+            return;
+        }
+
+        badgeConfiguracoes.textContent =
+            quantidade > 99 ? "99+" : quantidade;
+
+        badgeConfiguracoes.hidden = false;
+
+        linkConfiguracoes.setAttribute(
+            "aria-label",
+            "Configurações, " +
+            quantidade +
+            " comunicado(s) não lido(s)"
+        );
+
+    } catch (erro) {
+
+        if (versao !== versaoBadgeConfiguracoes) return;
+
+        limparBadgeConfiguracoes();
+
+    }
+
+}
+
+/* ATUALIZAR COM A SESSÃO */
+
+supabaseClient.auth.onAuthStateChange(
+    function (evento, sessao) {
+
+        const versao = ++versaoBadgeConfiguracoes;
+
+        limparBadgeConfiguracoes();
+
+        if (!sessao?.user) return;
+
+        setTimeout(function () {
+
+            if (versao !== versaoBadgeConfiguracoes) return;
+
+            carregarBadgeConfiguracoes();
+
+        }, 0);
+
+    }
+);
+
+/* ATUALIZAR AO RETORNAR AO PERFIL */
+
+window.addEventListener("pageshow", function (evento) {
+
+    if (evento.persisted) {
+
+        carregarBadgeConfiguracoes();
+
+    }
+
+});
+
+document.addEventListener(
+    "visibilitychange",
+    function () {
+
+        if (document.visibilityState === "visible") {
+
+            carregarBadgeConfiguracoes();
+
+        } else {
+
+            versaoBadgeConfiguracoes++;
+
+            limparBadgeConfiguracoes();
+
+        }
+
+    }
+);
+
+window.addEventListener("pagehide", function () {
+
+    versaoBadgeConfiguracoes++;
+
+    limparBadgeConfiguracoes();
+
+});
     </script>
 
 </body>
