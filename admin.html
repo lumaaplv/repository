@@ -2261,6 +2261,22 @@ const botaoArquivarDenuncia =
     document.getElementById("review-dismiss");
 
 let arquivandoDenuncia = false;
+const botaoAdvertencia =
+    document.getElementById("review-warning");
+
+const formularioAdvertencia =
+    document.getElementById("warning-form");
+
+const mensagemAdvertencia =
+    document.getElementById("warning-message");
+
+const botaoCancelarAdvertencia =
+    document.getElementById("cancel-warning");
+
+const botaoConfirmarAdvertencia =
+    document.getElementById("confirm-warning");
+
+let aplicandoAdvertencia = false;
 
 /* CONTADOR DE CARACTERES */
 
@@ -2320,6 +2336,9 @@ async function abrirAnaliseDenuncia(reportId) {
 
     denunciaEmAnalise = reportId;
     detalhesDenunciaAtual = null;
+    limparFormularioAdvertencia();
+
+atualizarPermissoesObservacoes();
 
     conteudoAnaliseDenuncia.hidden = true;
     botaoIniciarAnalise.disabled = true;
@@ -2600,11 +2619,13 @@ function atualizarPermissoesObservacoes() {
 
     const permitido = podeEditarObservacoes();
 
-    const ocupado =
-        salvandoObservacoes || arquivandoDenuncia;
+    const formularioAberto =
+        !formularioAdvertencia.hidden;
 
-    observacoesModeracao.readOnly =
-        !permitido || ocupado;
+    const ocupado =
+        salvandoObservacoes ||
+        arquivandoDenuncia ||
+        aplicandoAdvertencia;
 
     const original =
         detalhesDenunciaAtual?.report?.moderation_notes || "";
@@ -2612,16 +2633,41 @@ function atualizarPermissoesObservacoes() {
     const alterado =
         observacoesModeracao.value !== original;
 
+    observacoesModeracao.readOnly =
+        !permitido ||
+        ocupado ||
+        formularioAberto;
+
     botaoSalvarObservacoes.disabled =
         !permitido ||
         !alterado ||
-        ocupado;
+        ocupado ||
+        formularioAberto;
 
     botaoArquivarDenuncia.disabled =
         !permitido ||
         alterado ||
         ocupado ||
+        formularioAberto ||
         !original.trim();
+
+    botaoAdvertencia.disabled =
+        !podeAplicarAdvertencia() ||
+        ocupado ||
+        formularioAberto;
+
+    mensagemAdvertencia.disabled =
+        ocupado || !podeAplicarAdvertencia();
+
+    botaoCancelarAdvertencia.disabled =
+        aplicandoAdvertencia;
+
+    botaoConfirmarAdvertencia.disabled =
+        !podeAplicarAdvertencia() ||
+        ocupado ||
+        !formularioAberto ||
+        !mensagemAdvertencia.value.trim() ||
+        mensagemAdvertencia.value.length > 1000;
 
 }
 
@@ -2871,6 +2917,241 @@ async function arquivarDenuncia() {
 botaoArquivarDenuncia.addEventListener(
     "click",
     arquivarDenuncia
+);
+    /* =========================================
+   LUMA — APLICAÇÃO DE ADVERTÊNCIAS
+   ========================================= */
+
+function podeAplicarAdvertencia() {
+
+    const denuncia = detalhesDenunciaAtual?.report;
+
+    return Boolean(
+
+        podeEditarObservacoes() &&
+
+        denuncia?.reported_user_id &&
+
+        denuncia.reported_user_id !== adminAtualId &&
+
+        denuncia.moderation_notes?.trim() &&
+
+        observacoesModeracao.value ===
+            denuncia.moderation_notes
+
+    );
+
+}
+
+/* CONTADOR DE CARACTERES */
+
+function atualizarContadorAdvertencia() {
+
+    document.getElementById(
+        "warning-message-counter"
+    ).textContent =
+        mensagemAdvertencia.value.length +
+        "/1000 caracteres";
+
+}
+
+/* LIMPAR FORMULÁRIO */
+
+function limparFormularioAdvertencia() {
+
+    formularioAdvertencia.hidden = true;
+
+    mensagemAdvertencia.value = "";
+
+    atualizarContadorAdvertencia();
+
+}
+
+/* ABRIR FORMULÁRIO */
+
+botaoAdvertencia.addEventListener("click", function () {
+
+    if (
+        !podeAplicarAdvertencia() ||
+        salvandoObservacoes ||
+        arquivandoDenuncia ||
+        aplicandoAdvertencia
+    ) {
+        return;
+    }
+
+    formularioAdvertencia.hidden = false;
+
+    mensagemAdvertencia.value = "";
+
+    atualizarContadorAdvertencia();
+
+    atualizarPermissoesObservacoes();
+
+    mensagemAdvertencia.focus();
+
+});
+
+/* CANCELAR ADVERTÊNCIA */
+
+botaoCancelarAdvertencia.addEventListener(
+    "click",
+    function () {
+
+        if (aplicandoAdvertencia) return;
+
+        limparFormularioAdvertencia();
+
+        atualizarPermissoesObservacoes();
+
+    }
+);
+
+/* DETECTAR ALTERAÇÕES NA MENSAGEM */
+
+mensagemAdvertencia.addEventListener(
+    "input",
+    function () {
+
+        atualizarContadorAdvertencia();
+
+        atualizarPermissoesObservacoes();
+
+    }
+);
+
+/* APLICAR ADVERTÊNCIA */
+
+async function aplicarAdvertencia() {
+
+    if (
+        !podeAplicarAdvertencia() ||
+        aplicandoAdvertencia ||
+        salvandoObservacoes ||
+        arquivandoDenuncia ||
+        formularioAdvertencia.hidden ||
+        !denunciaEmAnalise
+    ) {
+        return;
+    }
+
+    const reportId = denunciaEmAnalise;
+
+    const versao = versaoAnaliseDenuncia;
+
+    const mensagem =
+        mensagemAdvertencia.value.trim();
+
+    const notas =
+        detalhesDenunciaAtual.report.moderation_notes;
+
+    if (!mensagem || mensagem.length > 1000) {
+
+        mensagemAnaliseDenuncia.textContent =
+            "Escreva uma mensagem válida de até 1000 caracteres.";
+
+        return;
+
+    }
+
+    aplicandoAdvertencia = true;
+
+    atualizarPermissoesObservacoes();
+
+    botaoConfirmarAdvertencia.textContent =
+        "Aplicando advertência...";
+
+    mensagemAnaliseDenuncia.textContent = "";
+
+    try {
+
+        const { data, error } =
+            await supabaseClient.rpc(
+                "issue_moderation_warning",
+                {
+                    p_report_id: reportId,
+                    p_message: mensagem,
+                    p_expected_notes: notas
+                }
+            );
+
+        if (error || !data) {
+
+            throw new Error(
+                "Falha ao aplicar advertência."
+            );
+
+        }
+
+        if (
+            modalAnaliseDenuncia.open &&
+            versao === versaoAnaliseDenuncia
+        ) {
+
+            limparFormularioAdvertencia();
+
+            await abrirAnaliseDenuncia(reportId);
+
+            if (
+                modalAnaliseDenuncia.open &&
+                denunciaEmAnalise === reportId &&
+                detalhesDenunciaAtual?.report?.status ===
+                    "resolved"
+            ) {
+
+                mensagemAnaliseDenuncia.textContent =
+                    "Advertência registrada com sucesso.";
+
+            }
+
+        }
+
+        paginaDenuncias = 0;
+
+        await carregarDenuncias();
+
+    } catch (erro) {
+
+        if (
+            modalAnaliseDenuncia.open &&
+            versao === versaoAnaliseDenuncia
+        ) {
+
+            mensagemAnaliseDenuncia.textContent =
+                "Não foi possível confirmar a advertência. " +
+                "Atualize a denúncia antes de tentar novamente.";
+
+        }
+
+    } finally {
+
+        aplicandoAdvertencia = false;
+
+        botaoConfirmarAdvertencia.textContent =
+            "Confirmar advertência";
+
+        atualizarPermissoesObservacoes();
+
+    }
+
+}
+
+botaoConfirmarAdvertencia.addEventListener(
+    "click",
+    aplicarAdvertencia
+);
+
+/* LIMPAR AO FECHAR O MODAL */
+
+modalAnaliseDenuncia.addEventListener(
+    "close",
+    function () {
+
+        limparFormularioAdvertencia();
+
+        atualizarPermissoesObservacoes();
+
+    }
 );
 /* CARREGAR DENÚNCIAS */
 
