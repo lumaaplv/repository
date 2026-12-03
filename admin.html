@@ -2063,6 +2063,10 @@ const botaoSalvarObservacoes =
 
 let salvandoObservacoes = false;
 let adminAtualId = null;
+const botaoArquivarDenuncia =
+    document.getElementById("review-dismiss");
+
+let arquivandoDenuncia = false;
 
 /* CONTADOR DE CARACTERES */
 
@@ -2402,8 +2406,11 @@ function atualizarPermissoesObservacoes() {
 
     const permitido = podeEditarObservacoes();
 
+    const ocupado =
+        salvandoObservacoes || arquivandoDenuncia;
+
     observacoesModeracao.readOnly =
-        !permitido || salvandoObservacoes;
+        !permitido || ocupado;
 
     const original =
         detalhesDenunciaAtual?.report?.moderation_notes || "";
@@ -2414,7 +2421,13 @@ function atualizarPermissoesObservacoes() {
     botaoSalvarObservacoes.disabled =
         !permitido ||
         !alterado ||
-        salvandoObservacoes;
+        ocupado;
+
+    botaoArquivarDenuncia.disabled =
+        !permitido ||
+        alterado ||
+        ocupado ||
+        !original.trim();
 
 }
 
@@ -2538,6 +2551,132 @@ async function salvarObservacoesModeracao() {
 botaoSalvarObservacoes.addEventListener(
     "click",
     salvarObservacoesModeracao
+);
+    /* =========================================
+   ARQUIVAMENTO DE DENÚNCIAS
+   ========================================= */
+
+async function arquivarDenuncia() {
+
+    if (
+        arquivandoDenuncia ||
+        salvandoObservacoes ||
+        !denunciaEmAnalise ||
+        !podeEditarObservacoes()
+    ) {
+        return;
+    }
+
+    const reportId = denunciaEmAnalise;
+    const versao = versaoAnaliseDenuncia;
+
+    const notas =
+        detalhesDenunciaAtual.report.moderation_notes;
+
+    if (
+        !notas?.trim() ||
+        observacoesModeracao.value !== notas
+    ) {
+
+        mensagemAnaliseDenuncia.textContent =
+            "Registre e salve a justificativa antes de arquivar.";
+
+        return;
+
+    }
+
+    /* CONFIRMAÇÃO ADMINISTRATIVA */
+
+    const confirmado = window.confirm(
+
+        "Deseja realmente arquivar esta denúncia?\n\n" +
+
+        "A denúncia será encerrada sem penalizar o usuário " +
+        "ou remover o conteúdo denunciado.\n\n" +
+
+        "A justificativa registrada será preservada."
+
+    );
+
+    if (!confirmado) return;
+
+    arquivandoDenuncia = true;
+
+    atualizarPermissoesObservacoes();
+
+    botaoArquivarDenuncia.textContent =
+        "Arquivando...";
+
+    mensagemAnaliseDenuncia.textContent = "";
+
+    try {
+
+        const { data, error } =
+            await supabaseClient.rpc(
+                "dismiss_report",
+                {
+                    p_report_id: reportId,
+                    p_expected_notes: notas
+                }
+            );
+
+        if (error || data !== true) {
+            throw new Error("Falha no arquivamento.");
+        }
+
+        if (
+            modalAnaliseDenuncia.open &&
+            versao === versaoAnaliseDenuncia
+        ) {
+
+            await abrirAnaliseDenuncia(reportId);
+
+            if (
+                modalAnaliseDenuncia.open &&
+                denunciaEmAnalise === reportId &&
+                detalhesDenunciaAtual?.report?.status === "dismissed"
+            ) {
+
+                mensagemAnaliseDenuncia.textContent =
+                    "Denúncia arquivada com sucesso.";
+
+            }
+
+        }
+
+        paginaDenuncias = 0;
+
+        await carregarDenuncias();
+
+    } catch (erro) {
+
+        if (
+            modalAnaliseDenuncia.open &&
+            versao === versaoAnaliseDenuncia
+        ) {
+
+            mensagemAnaliseDenuncia.textContent =
+                "Não foi possível confirmar o arquivamento. " +
+                "Atualize a denúncia antes de tentar novamente.";
+
+        }
+
+    } finally {
+
+        arquivandoDenuncia = false;
+
+        botaoArquivarDenuncia.textContent =
+            "Arquivar denúncia";
+
+        atualizarPermissoesObservacoes();
+
+    }
+
+}
+
+botaoArquivarDenuncia.addEventListener(
+    "click",
+    arquivarDenuncia
 );
 /* CARREGAR DENÚNCIAS */
 
