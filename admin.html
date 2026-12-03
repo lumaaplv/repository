@@ -2015,7 +2015,11 @@ function renderizarDenuncias() {
 
         botao.dataset.reportId = item.id;
 
-        botao.disabled = true;
+        botao.addEventListener("click", function () {
+
+    abrirAnaliseDenuncia(item.id);
+
+});
 
         card.append(
             cabecalho,
@@ -2029,6 +2033,242 @@ function renderizarDenuncias() {
         listaDenuncias.appendChild(card);
 
     });
+
+}
+    /* =========================================
+   LUMA — ANÁLISE INDIVIDUAL DE DENÚNCIAS
+   ========================================= */
+
+const modalAnaliseDenuncia =
+    document.getElementById("report-review-modal");
+
+const mensagemAnaliseDenuncia =
+    document.getElementById("report-review-message");
+
+const conteudoAnaliseDenuncia =
+    document.getElementById("report-review-content");
+
+const observacoesModeracao =
+    document.getElementById("review-moderation-notes");
+
+let denunciaEmAnalise = null;
+let detalhesDenunciaAtual = null;
+let versaoAnaliseDenuncia = 0;
+
+/* CONTADOR DE CARACTERES */
+
+function atualizarContadorModeracao() {
+
+    document.getElementById(
+        "review-notes-counter"
+    ).textContent =
+        observacoesModeracao.value.length +
+        "/2000 caracteres";
+
+}
+
+observacoesModeracao.addEventListener(
+    "input",
+    atualizarContadorModeracao
+);
+
+/* FECHAR MODAL */
+
+document.getElementById("close-report-review")
+    .addEventListener("click", function () {
+
+        modalAnaliseDenuncia.close();
+
+    });
+
+modalAnaliseDenuncia.addEventListener("close", function () {
+
+    versaoAnaliseDenuncia++;
+
+    denunciaEmAnalise = null;
+    detalhesDenunciaAtual = null;
+
+    conteudoAnaliseDenuncia.hidden = true;
+    mensagemAnaliseDenuncia.textContent = "";
+
+    observacoesModeracao.value = "";
+
+    [
+        "review-reported-user",
+        "review-reported-content",
+        "review-report-description"
+    ].forEach(id => {
+        document.getElementById(id).textContent = "";
+    });
+
+    atualizarContadorModeracao();
+
+});
+
+/* ABRIR DENÚNCIA */
+
+async function abrirAnaliseDenuncia(reportId) {
+
+    const versao = ++versaoAnaliseDenuncia;
+
+    denunciaEmAnalise = reportId;
+    detalhesDenunciaAtual = null;
+
+    conteudoAnaliseDenuncia.hidden = true;
+
+    mensagemAnaliseDenuncia.textContent =
+        "Carregando detalhes da denúncia...";
+
+    if (!modalAnaliseDenuncia.open) {
+        modalAnaliseDenuncia.showModal();
+    }
+
+    try {
+
+        const { data, error } =
+            await supabaseClient.rpc(
+                "get_admin_report_details",
+                {
+                    p_report_id: reportId
+                }
+            );
+
+        if (
+            versao !== versaoAnaliseDenuncia ||
+            !modalAnaliseDenuncia.open
+        ) {
+            return;
+        }
+
+        if (error || !data?.report) {
+            throw new Error("Falha ao carregar denúncia.");
+        }
+
+        detalhesDenunciaAtual = data;
+
+        const denuncia = data.report;
+
+        const categoria =
+            categoriasDenuncias[denuncia.reason] ||
+            categoriasDenuncias.other;
+
+        const prioridade = document.getElementById(
+            "review-report-priority"
+        );
+
+        prioridade.className =
+            "report-priority report-priority-" +
+            categoria.classe;
+
+        prioridade.textContent =
+            "Prioridade: " + categoria.prioridade;
+
+        document.getElementById(
+            "review-report-status"
+        ).textContent =
+            statusDenuncias[denuncia.status] ||
+            "Desconhecido";
+
+        document.getElementById(
+            "review-report-reason"
+        ).textContent = categoria.titulo;
+
+        document.getElementById(
+            "review-report-date"
+        ).textContent =
+            "Recebida em: " +
+            new Date(denuncia.created_at)
+                .toLocaleString("pt-BR");
+
+        /* USUÁRIO DENUNCIADO */
+
+        const usuario = data.reported_user;
+
+        document.getElementById(
+            "review-reported-user"
+        ).textContent = usuario
+            ? (usuario.nome || "Usuário LUMA") +
+              "\n" +
+              (usuario.usuario
+                  ? "@" + usuario.usuario
+                  : "Sem nome de usuário")
+            : "Perfil indisponível ou excluído.";
+
+        /* CONTEÚDO DENUNCIADO */
+
+        const conteudo = data.content;
+
+        let textoConteudo = "";
+
+        if (!data.content_exists || !conteudo) {
+
+            textoConteudo =
+                "O conteúdo denunciado não está mais disponível.";
+
+        } else if (denuncia.target_type === "post") {
+
+            textoConteudo =
+                "Tipo: Publicação\n\n" +
+                "Categoria: " +
+                (conteudo.categoria || "Não informada") +
+                "\n\n" +
+                (conteudo.conteudo || "Sem conteúdo textual.");
+
+        } else if (denuncia.target_type === "comment") {
+
+            textoConteudo =
+                "Tipo: Comentário\n\n" +
+                (conteudo.conteudo || "Sem conteúdo textual.");
+
+        } else if (denuncia.target_type === "profile") {
+
+            textoConteudo = [
+                "Tipo: Perfil",
+                "Nome: " + (conteudo.nome || "Não informado"),
+                "Usuário: " + (conteudo.usuario || "Não informado"),
+                "Biografia: " + (conteudo.bio || "Não informada"),
+                "História APLV: " +
+                    (conteudo.historia_aplv || "Não informada"),
+                "Instagram: " + (conteudo.instagram || "Não informado"),
+                "LinkedIn: " + (conteudo.linkedin || "Não informado"),
+                "Site: " + (conteudo.site || "Não informado")
+            ].join("\n\n");
+
+        }
+
+        document.getElementById(
+            "review-reported-content"
+        ).textContent = textoConteudo;
+
+        /* DESCRIÇÃO DA DENÚNCIA */
+
+        document.getElementById(
+            "review-report-description"
+        ).textContent =
+            denuncia.description ||
+            "Nenhuma descrição complementar.";
+
+        /* OBSERVAÇÕES INTERNAS */
+
+        observacoesModeracao.value =
+            denuncia.moderation_notes || "";
+
+        observacoesModeracao.readOnly = true;
+
+        atualizarContadorModeracao();
+
+        mensagemAnaliseDenuncia.textContent = "";
+
+        conteudoAnaliseDenuncia.hidden = false;
+
+    } catch (erro) {
+
+        if (versao !== versaoAnaliseDenuncia) return;
+
+        mensagemAnaliseDenuncia.textContent =
+            "Não foi possível carregar os detalhes da denúncia.";
+
+    }
 
 }
 /* CARREGAR DENÚNCIAS */
