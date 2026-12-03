@@ -2054,6 +2054,10 @@ const observacoesModeracao =
 let denunciaEmAnalise = null;
 let detalhesDenunciaAtual = null;
 let versaoAnaliseDenuncia = 0;
+    const botaoIniciarAnalise =
+    document.getElementById("review-start");
+
+let iniciandoAnaliseDenuncia = false;
 
 /* CONTADOR DE CARACTERES */
 
@@ -2115,6 +2119,7 @@ async function abrirAnaliseDenuncia(reportId) {
     detalhesDenunciaAtual = null;
 
     conteudoAnaliseDenuncia.hidden = true;
+    botaoIniciarAnalise.disabled = true;
 
     mensagemAnaliseDenuncia.textContent =
         "Carregando detalhes da denúncia...";
@@ -2260,7 +2265,9 @@ async function abrirAnaliseDenuncia(reportId) {
         mensagemAnaliseDenuncia.textContent = "";
 
         conteudoAnaliseDenuncia.hidden = false;
-
+botaoIniciarAnalise.disabled =
+    denuncia.status !== "pending" ||
+    iniciandoAnaliseDenuncia;
     } catch (erro) {
 
         if (versao !== versaoAnaliseDenuncia) return;
@@ -2271,6 +2278,94 @@ async function abrirAnaliseDenuncia(reportId) {
     }
 
 }
+    /* INICIAR ANÁLISE DE DENÚNCIA */
+
+async function iniciarAnaliseDenuncia() {
+
+    if (
+        iniciandoAnaliseDenuncia ||
+        !denunciaEmAnalise ||
+        detalhesDenunciaAtual?.report?.status !== "pending"
+    ) {
+        return;
+    }
+
+    const reportId = denunciaEmAnalise;
+    const versao = versaoAnaliseDenuncia;
+
+    iniciandoAnaliseDenuncia = true;
+
+    botaoIniciarAnalise.disabled = true;
+    botaoIniciarAnalise.textContent = "Iniciando análise...";
+
+    mensagemAnaliseDenuncia.textContent = "";
+
+    try {
+
+        const { data, error } =
+            await supabaseClient.rpc(
+                "start_report_review",
+                {
+                    p_report_id: reportId
+                }
+            );
+
+        if (error || data !== true) {
+            throw new Error("Falha ao iniciar análise.");
+        }
+
+        if (
+            modalAnaliseDenuncia.open &&
+            versao === versaoAnaliseDenuncia
+        ) {
+
+            await abrirAnaliseDenuncia(reportId);
+
+            if (
+                modalAnaliseDenuncia.open &&
+                denunciaEmAnalise === reportId &&
+                detalhesDenunciaAtual?.report?.status === "under_review"
+            ) {
+                mensagemAnaliseDenuncia.textContent =
+                    "Análise iniciada com sucesso.";
+            }
+
+        }
+
+        paginaDenuncias = 0;
+
+        await carregarDenuncias();
+
+    } catch (erro) {
+
+        if (
+            modalAnaliseDenuncia.open &&
+            versao === versaoAnaliseDenuncia
+        ) {
+
+            mensagemAnaliseDenuncia.textContent =
+                "Não foi possível confirmar o início da análise. " +
+                "Feche e reabra a denúncia para atualizar seu status.";
+
+        }
+
+    } finally {
+
+        iniciandoAnaliseDenuncia = false;
+
+        botaoIniciarAnalise.textContent = "Iniciar análise";
+
+        botaoIniciarAnalise.disabled =
+            detalhesDenunciaAtual?.report?.status !== "pending";
+
+    }
+
+}
+
+botaoIniciarAnalise.addEventListener(
+    "click",
+    iniciarAnaliseDenuncia
+);
 /* CARREGAR DENÚNCIAS */
 
 async function carregarDenuncias() {
