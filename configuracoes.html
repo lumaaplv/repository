@@ -4,6 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <script src="https://unpkg.com/lucide@latest"></script>
 
     <title>Configurações | LUMA</title>
 
@@ -721,6 +722,88 @@ html[data-theme="light"] #unblock-user-name {
 #logout-modal-status:empty {
     display: none;
 }
+        /* =========================================
+   LUMA — MODERAÇÃO NAS CONFIGURAÇÕES
+   ========================================= */
+
+.settings-warning-link {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    margin-top: 18px;
+    border: 1px solid var(--luma-border);
+    border-radius: 14px;
+    background: var(--luma-input);
+    color: var(--luma-text);
+    text-decoration: none;
+    transition: background 0.2s;
+}
+
+.settings-warning-link:hover {
+    background: var(--luma-hover);
+}
+
+.settings-warning-icon {
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    flex-shrink: 0;
+    background: var(--luma-tag-bg);
+    color: var(--luma-accent);
+    border-radius: 12px;
+}
+
+.settings-warning-icon svg {
+    width: 22px;
+    height: 22px;
+}
+
+.settings-warning-text {
+    flex: 1;
+    min-width: 0;
+}
+
+.settings-warning-link > svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    color: var(--luma-text-secondary);
+}
+
+#settings-warning-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 7px;
+    background: #A52D45;
+    color: #FFFFFF;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 800;
+    flex-shrink: 0;
+}
+
+#settings-warning-count[hidden] {
+    display: none !important;
+}
+
+@media (max-width: 600px) {
+
+    .settings-warning-link {
+        padding: 12px;
+        gap: 10px;
+    }
+
+    .settings-warning-icon {
+        width: 36px;
+        height: 36px;
+    }
+
+}
     </style>
 
     <!-- LUMA — CONFIGURAÇÃO PWA -->
@@ -882,6 +965,45 @@ html[data-theme="light"] #unblock-user-name {
             <span class="slider"></span>
         </label>
     </div>
+
+</section>
+    <!-- MODERAÇÃO DA COMUNIDADE -->
+
+<section class="settings-card">
+
+    <h2>Moderação da comunidade</h2>
+
+    <p class="description">
+        Acompanhe os comunicados individuais
+        da equipe de moderação LUMA.
+    </p>
+
+    <a href="advertencias.html"
+       class="settings-warning-link">
+
+        <div class="settings-warning-icon">
+            <i data-lucide="shield-alert"></i>
+        </div>
+
+        <div class="settings-warning-text">
+
+            <div class="setting-name">
+                Minhas advertências
+            </div>
+
+            <div class="setting-description">
+                Consulte seu histórico de advertências.
+            </div>
+
+        </div>
+
+        <span id="settings-warning-count"
+              role="status"
+              hidden></span>
+
+        <i data-lucide="chevron-right"></i>
+
+    </a>
 
 </section>
     <button class="save-button" id="save-settings" disabled>
@@ -1679,7 +1801,155 @@ botaoSalvar.addEventListener("click", async () => {
 });
 
 carregarPreferencias();
+/* =========================================
+   INDICADOR DE ADVERTÊNCIAS NÃO LIDAS
+   ========================================= */
 
+const indicadorAdvertencias =
+    document.getElementById("settings-warning-count");
+
+let versaoIndicadorAdvertencias = 0;
+
+function limparIndicadorAdvertencias() {
+
+    indicadorAdvertencias.hidden = true;
+
+    indicadorAdvertencias.textContent = "";
+
+    indicadorAdvertencias.removeAttribute("aria-label");
+
+}
+
+async function carregarIndicadorAdvertencias() {
+
+    const versao = ++versaoIndicadorAdvertencias;
+
+    limparIndicadorAdvertencias();
+
+    try {
+
+        const {
+            data: { user },
+            error: erroAuth
+        } = await supabaseClient.auth.getUser();
+
+        if (
+            versao !== versaoIndicadorAdvertencias ||
+            erroAuth ||
+            !user
+        ) {
+            return;
+        }
+
+        const { data, error } =
+            await supabaseClient.rpc(
+                "get_my_unread_warnings_count"
+            );
+
+        if (
+            versao !== versaoIndicadorAdvertencias ||
+            error
+        ) {
+            return;
+        }
+
+        const quantidade = Number(data);
+
+        if (
+            !Number.isSafeInteger(quantidade) ||
+            quantidade <= 0
+        ) {
+            return;
+        }
+
+        indicadorAdvertencias.textContent =
+            quantidade > 99 ? "99+" : quantidade;
+
+        indicadorAdvertencias.setAttribute(
+            "aria-label",
+            quantidade + " advertência(s) não lida(s)"
+        );
+
+        indicadorAdvertencias.hidden = false;
+
+    } catch (erro) {
+
+        if (versao !== versaoIndicadorAdvertencias) return;
+
+        limparIndicadorAdvertencias();
+
+    }
+
+}
+
+/* ATUALIZAR APÓS ALTERAÇÕES DE SESSÃO */
+
+supabaseClient.auth.onAuthStateChange(
+    function (evento, sessao) {
+
+        versaoIndicadorAdvertencias++;
+
+        limparIndicadorAdvertencias();
+
+        if (!sessao?.user) return;
+
+        setTimeout(function () {
+
+            carregarIndicadorAdvertencias();
+
+        }, 0);
+
+    }
+);
+
+/* ATUALIZAR AO RETORNAR À PÁGINA */
+
+window.addEventListener("pageshow", function (evento) {
+
+    if (evento.persisted) {
+
+        carregarIndicadorAdvertencias();
+
+    }
+
+});
+
+/* LIMPAR AO SAIR */
+
+window.addEventListener("pagehide", function () {
+
+    versaoIndicadorAdvertencias++;
+
+    limparIndicadorAdvertencias();
+
+});
+
+/* ATUALIZAR AO RETORNAR À ABA */
+
+document.addEventListener(
+    "visibilitychange",
+    function () {
+
+        if (document.visibilityState === "visible") {
+
+            carregarIndicadorAdvertencias();
+
+        } else {
+
+            versaoIndicadorAdvertencias++;
+
+            limparIndicadorAdvertencias();
+
+        }
+
+    }
+);
+
+if (typeof lucide !== "undefined") {
+
+    lucide.createIcons();
+
+}
 </script>
 
 </body>
