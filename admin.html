@@ -2058,6 +2058,11 @@ let versaoAnaliseDenuncia = 0;
     document.getElementById("review-start");
 
 let iniciandoAnaliseDenuncia = false;
+const botaoSalvarObservacoes =
+    document.getElementById("review-save-notes");
+
+let salvandoObservacoes = false;
+let adminAtualId = null;
 
 /* CONTADOR DE CARACTERES */
 
@@ -2130,13 +2135,21 @@ async function abrirAnaliseDenuncia(reportId) {
 
     try {
 
-        const { data, error } =
-            await supabaseClient.rpc(
-                "get_admin_report_details",
-                {
-                    p_report_id: reportId
-                }
-            );
+        const [
+    { data, error },
+    { data: dadosAdmin, error: erroAdmin }
+] = await Promise.all([
+
+    supabaseClient.rpc(
+        "get_admin_report_details",
+        {
+            p_report_id: reportId
+        }
+    ),
+
+    supabaseClient.auth.getUser()
+
+]);
 
         if (
             versao !== versaoAnaliseDenuncia ||
@@ -2150,7 +2163,9 @@ async function abrirAnaliseDenuncia(reportId) {
         }
 
         detalhesDenunciaAtual = data;
-
+adminAtualId = erroAdmin
+    ? null
+    : dadosAdmin?.user?.id || null;
         const denuncia = data.report;
 
         const categoria =
@@ -2258,7 +2273,7 @@ async function abrirAnaliseDenuncia(reportId) {
         observacoesModeracao.value =
             denuncia.moderation_notes || "";
 
-        observacoesModeracao.readOnly = true;
+        atualizarPermissoesObservacoes();
 
         atualizarContadorModeracao();
 
@@ -2365,6 +2380,164 @@ async function iniciarAnaliseDenuncia() {
 botaoIniciarAnalise.addEventListener(
     "click",
     iniciarAnaliseDenuncia
+);
+    /* =========================================
+   SALVAR OBSERVAÇÕES INTERNAS DA MODERAÇÃO
+   ========================================= */
+
+function podeEditarObservacoes() {
+
+    const denuncia = detalhesDenunciaAtual?.report;
+
+    return Boolean(
+        adminAtualId &&
+        denuncia &&
+        denuncia.status === "under_review" &&
+        denuncia.reviewed_by === adminAtualId
+    );
+
+}
+
+function atualizarPermissoesObservacoes() {
+
+    const permitido = podeEditarObservacoes();
+
+    observacoesModeracao.readOnly =
+        !permitido || salvandoObservacoes;
+
+    const original =
+        detalhesDenunciaAtual?.report?.moderation_notes || "";
+
+    const alterado =
+        observacoesModeracao.value !== original;
+
+    botaoSalvarObservacoes.disabled =
+        !permitido ||
+        !alterado ||
+        salvandoObservacoes;
+
+}
+
+/* DETECTAR ALTERAÇÕES */
+
+observacoesModeracao.addEventListener(
+    "input",
+    atualizarPermissoesObservacoes
+);
+
+/* SALVAR NO SUPABASE */
+
+async function salvarObservacoesModeracao() {
+
+    if (
+        salvandoObservacoes ||
+        !denunciaEmAnalise ||
+        !podeEditarObservacoes()
+    ) {
+        return;
+    }
+
+    const reportId = denunciaEmAnalise;
+    const versao = versaoAnaliseDenuncia;
+
+    const notasAnteriores =
+        detalhesDenunciaAtual.report.moderation_notes ?? null;
+
+    const novasNotas =
+        observacoesModeracao.value;
+
+    if (novasNotas.length > 2000) {
+
+        mensagemAnaliseDenuncia.textContent =
+            "As observações devem ter até 2000 caracteres.";
+
+        return;
+
+    }
+
+    if (novasNotas === (notasAnteriores || "")) {
+        return;
+    }
+
+    salvandoObservacoes = true;
+
+    atualizarPermissoesObservacoes();
+
+    botaoSalvarObservacoes.textContent =
+        "Salvando...";
+
+    mensagemAnaliseDenuncia.textContent = "";
+
+    try {
+
+        const { data, error } =
+            await supabaseClient.rpc(
+                "save_report_moderation_notes",
+                {
+                    p_report_id: reportId,
+                    p_notes: novasNotas,
+                    p_expected_notes: notasAnteriores
+                }
+            );
+
+        if (error || data !== true) {
+
+            throw new Error(
+                "Falha ao salvar observações."
+            );
+
+        }
+
+        if (
+            modalAnaliseDenuncia.open &&
+            versao === versaoAnaliseDenuncia
+        ) {
+
+            await abrirAnaliseDenuncia(reportId);
+
+            if (
+                modalAnaliseDenuncia.open &&
+                denunciaEmAnalise === reportId &&
+                detalhesDenunciaAtual?.report
+            ) {
+
+                mensagemAnaliseDenuncia.textContent =
+                    "Observações salvas com sucesso.";
+
+            }
+
+        }
+
+    } catch (erro) {
+
+        if (
+            modalAnaliseDenuncia.open &&
+            versao === versaoAnaliseDenuncia
+        ) {
+
+            mensagemAnaliseDenuncia.textContent =
+                "Não foi possível confirmar o salvamento. " +
+                "Verifique as permissões ou atualize a denúncia " +
+                "antes de tentar novamente.";
+
+        }
+
+    } finally {
+
+        salvandoObservacoes = false;
+
+        botaoSalvarObservacoes.textContent =
+            "Salvar observações";
+
+        atualizarPermissoesObservacoes();
+
+    }
+
+}
+
+botaoSalvarObservacoes.addEventListener(
+    "click",
+    salvarObservacoesModeracao
 );
 /* CARREGAR DENÚNCIAS */
 
