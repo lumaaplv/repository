@@ -611,3 +611,37 @@ html[data-theme="light"] .profile-page #submit-report {
     }
 
 }
+/* INDICADOR DE MODERAÇÃO */
+
+#profile-settings-button {
+    position: relative;
+}
+
+#profile-settings-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    min-width: 20px;
+    height: 20px;
+    padding: 0 5px;
+
+    background: #A52D45;
+    color: #FFFFFF;
+
+    border: 2px solid var(--luma-bg);
+    border-radius: 30px;
+
+    font-size: 10px;
+    font-weight: 900;
+
+    pointer-events: none;
+}
+
+#profile-settings-badge[hidden] {
+    display: none !important;
+}
