@@ -1,1 +1,404 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
 
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="robots" content="noindex, nofollow">
+
+    <title>Advertências | LUMA</title>
+
+    <link rel="icon" href="icons/icon-192.png">
+
+    <link rel="manifest" href="/manifest.webmanifest">
+
+    <link rel="apple-touch-icon"
+          href="/icons/icon-180.png">
+
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap"
+          rel="stylesheet">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script src="theme.js"></script>
+
+    <link rel="stylesheet" href="theme.css">
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        [hidden] {
+            display: none !important;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: var(--luma-bg);
+            color: var(--luma-text);
+            font-family: 'Nunito', sans-serif;
+        }
+
+        .warnings-container {
+            width: min(760px, 100%);
+            margin: auto;
+            padding: 40px 24px 70px;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--luma-text-secondary);
+            text-decoration: none;
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 32px;
+        }
+
+        .back-link svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        .page-header {
+            margin-bottom: 30px;
+        }
+
+        .header-icon {
+            display: grid;
+            place-items: center;
+            width: 56px;
+            height: 56px;
+            background: var(--luma-tag-bg);
+            color: var(--luma-accent);
+            border-radius: 18px;
+            margin-bottom: 18px;
+        }
+
+        .header-icon svg {
+            width: 28px;
+            height: 28px;
+        }
+
+        .page-header h1 {
+            font-size: 32px;
+            font-weight: 900;
+            margin: 0 0 12px;
+        }
+
+        .page-header p {
+            color: var(--luma-text-secondary);
+            line-height: 1.8;
+            font-size: 14px;
+        }
+
+        /* ESTATÍSTICAS */
+
+        .warning-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+
+        .warning-stat {
+            background: var(--luma-card);
+            border: 1px solid var(--luma-border);
+            border-radius: 18px;
+            padding: 22px;
+            color: var(--luma-text-secondary);
+            font-size: 13px;
+        }
+
+        .warning-stat strong {
+            display: block;
+            font-size: 30px;
+            font-weight: 900;
+            color: var(--luma-text);
+            margin-bottom: 6px;
+        }
+
+        /* ADVERTÊNCIAS */
+
+        .warning-card {
+            background: var(--luma-card);
+            border: 1px solid var(--luma-border);
+            border-radius: 20px;
+            padding: 24px;
+            margin-bottom: 18px;
+        }
+
+        .warning-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+
+        .warning-card h2 {
+            font-size: 18px;
+            font-weight: 800;
+            margin: 0 0 8px;
+        }
+
+        .warning-date {
+            font-size: 12px;
+            color: var(--luma-text-secondary);
+        }
+
+        .warning-status {
+            display: inline-flex;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 800;
+        }
+
+        .warning-unread {
+            background: #F5E9CF;
+            color: #78550A;
+        }
+
+        .warning-read {
+            background: var(--luma-tag-bg);
+            color: var(--luma-tag-text);
+        }
+
+        .warning-text {
+            font-size: 14px;
+            line-height: 1.9;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            margin: 20px 0;
+        }
+
+        .warning-acknowledge {
+            width: 100%;
+            padding: 14px;
+            background: var(--luma-accent);
+            color: var(--luma-accent-text);
+            border: none;
+            border-radius: 12px;
+            font: inherit;
+            font-size: 14px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .warning-acknowledge:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* INFORMAÇÕES */
+
+        .warning-info {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 18px;
+            background: var(--luma-input);
+            border: 1px solid var(--luma-border);
+            border-radius: 14px;
+            font-size: 13px;
+            line-height: 1.7;
+            margin-bottom: 24px;
+        }
+
+        .warning-info svg {
+            width: 19px;
+            height: 19px;
+            flex-shrink: 0;
+            color: var(--luma-accent);
+        }
+
+        .guidelines-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--luma-text);
+            font-size: 13px;
+            font-weight: 800;
+            text-decoration: none;
+        }
+
+        .guidelines-link svg {
+            width: 17px;
+            height: 17px;
+        }
+
+        /* ESTADO VAZIO */
+
+        .empty-warnings {
+            text-align: center;
+            padding: 45px 24px;
+            background: var(--luma-card);
+            border: 1px solid var(--luma-border);
+            border-radius: 20px;
+        }
+
+        .empty-warnings svg {
+            width: 42px;
+            height: 42px;
+            color: var(--luma-accent);
+            margin-bottom: 12px;
+        }
+
+        .empty-warnings h2 {
+            font-size: 18px;
+            margin: 8px 0;
+        }
+
+        .empty-warnings p {
+            font-size: 13px;
+            color: var(--luma-text-secondary);
+        }
+
+        #warnings-message {
+            color: var(--luma-text-secondary);
+            font-size: 14px;
+            line-height: 1.7;
+        }
+
+        /* MOBILE */
+
+        @media (max-width: 600px) {
+
+            .warnings-container {
+                padding: 24px 18px 50px;
+            }
+
+            .page-header h1 {
+                font-size: 26px;
+            }
+
+            .warning-stat {
+                padding: 18px;
+            }
+
+            .warning-card {
+                padding: 18px;
+            }
+
+            .warning-card h2 {
+                font-size: 16px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+    <main class="warnings-container">
+
+        <a href="configuracoes.html" class="back-link">
+            <i data-lucide="arrow-left"></i>
+            Voltar às configurações
+        </a>
+
+        <header class="page-header">
+
+            <div class="header-icon">
+                <i data-lucide="shield"></i>
+            </div>
+
+            <h1>Advertências</h1>
+
+            <p>
+                Consulte os comunicados individuais da
+                equipe de moderação e acompanhe suas
+                advertências na Comunidade LUMA.
+            </p>
+
+        </header>
+
+        <p id="warnings-message" role="status">
+            Carregando advertências...
+        </p>
+
+        <section id="warnings-panel" hidden>
+
+            <div class="warning-stats">
+
+                <div class="warning-stat">
+                    <strong id="total-warnings">—</strong>
+                    Total de advertências
+                </div>
+
+                <div class="warning-stat">
+                    <strong id="unread-warnings">—</strong>
+                    Aguardando leitura
+                </div>
+
+            </div>
+
+            <div class="warning-info">
+
+                <i data-lucide="info"></i>
+
+                <span>
+                    Confirmar a leitura de uma advertência
+                    não significa concordar com a decisão.
+                    As advertências são informações privadas.
+                </span>
+
+            </div>
+
+            <div id="warnings-list" aria-busy="false"></div>
+
+            <div id="empty-warnings"
+                 class="empty-warnings"
+                 hidden>
+
+                <i data-lucide="shield-check"></i>
+
+                <h2>Nenhuma advertência</h2>
+
+                <p>
+                    Você não possui advertências registradas
+                    na Comunidade LUMA.
+                </p>
+
+            </div>
+
+            <br>
+
+            <a href="diretrizes.html"
+               class="guidelines-link">
+
+                <i data-lucide="book-open"></i>
+
+                Consultar diretrizes da comunidade
+
+            </a>
+
+        </section>
+
+    </main>
+
+    <script>
+
+        lucide.createIcons();
+
+        /* JAVASCRIPT DE ADVERTÊNCIAS */
+
+    </script>
+
+</body>
+
+</html>
