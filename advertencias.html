@@ -396,6 +396,478 @@
         lucide.createIcons();
 
         /* JAVASCRIPT DE ADVERTÊNCIAS */
+        const SUPABASE_URL =
+    "https://hyavqrkzcgubtbvkqiev.supabase.co";
+
+const SUPABASE_PUBLISHABLE_KEY =
+    "sb_publishable_p1sVG4mt3SPX7k9JaF7nfA_5g7XBRq1";
+
+const supabaseClient = supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_PUBLISHABLE_KEY
+);
+        /* =========================================
+   LUMA — ADVERTÊNCIAS DO USUÁRIO
+   ========================================= */
+
+const painelAdvertencias =
+    document.getElementById("warnings-panel");
+
+const statusAdvertencias =
+    document.getElementById("warnings-message");
+
+const listaAdvertencias =
+    document.getElementById("warnings-list");
+
+const advertenciasVazias =
+    document.getElementById("empty-warnings");
+
+let usuarioAtual = null;
+let advertencias = [];
+let confirmandoLeitura = false;
+let versaoSessao = 0;
+
+/* CATEGORIAS */
+
+const motivosAdvertencias = {
+
+    medical_misinformation:
+        "Desinformação médica",
+
+    dangerous_medical_advice:
+        "Orientação médica perigosa",
+
+    harassment_discrimination:
+        "Assédio ou discriminação",
+
+    spam:
+        "Spam",
+
+    privacy_violation:
+        "Violação de privacidade",
+
+    inappropriate_content:
+        "Conteúdo inapropriado",
+
+    other:
+        "Violação das diretrizes"
+
+};
+
+/* CONTADORES */
+
+function atualizarContadoresAdvertencias() {
+
+    document.getElementById(
+        "total-warnings"
+    ).textContent = advertencias.length;
+
+    document.getElementById(
+        "unread-warnings"
+    ).textContent = advertencias.filter(
+        item => !item.acknowledged_at
+    ).length;
+
+}
+
+/* LIMPAR INFORMAÇÕES PRIVADAS */
+
+function limparAdvertencias() {
+
+    advertencias = [];
+
+    painelAdvertencias.hidden = true;
+
+    listaAdvertencias.replaceChildren();
+
+    advertenciasVazias.hidden = true;
+
+    atualizarContadoresAdvertencias();
+
+}
+
+/* RENDERIZAR ADVERTÊNCIAS */
+
+function renderizarAdvertencias() {
+
+    listaAdvertencias.replaceChildren();
+
+    atualizarContadoresAdvertencias();
+
+    advertenciasVazias.hidden =
+        advertencias.length !== 0;
+
+    advertencias.forEach(function (item) {
+
+        const card = document.createElement("article");
+
+        card.className = "warning-card";
+
+        /* CABEÇALHO */
+
+        const header = document.createElement("div");
+
+        header.className = "warning-card-header";
+
+        const titulo = document.createElement("h2");
+
+        titulo.textContent =
+            motivosAdvertencias[item.reason] ||
+            "Advertência da comunidade";
+
+        const status = document.createElement("span");
+
+        status.className =
+            "warning-status " +
+            (
+                item.acknowledged_at
+                    ? "warning-read"
+                    : "warning-unread"
+            );
+
+        status.textContent = item.acknowledged_at
+            ? "Leitura confirmada"
+            : "Não lida";
+
+        header.append(titulo, status);
+
+        /* DATA */
+
+        const data = document.createElement("p");
+
+        data.className = "warning-date";
+
+        data.textContent =
+            "Equipe de moderação LUMA • " +
+            new Date(item.created_at)
+                .toLocaleDateString("pt-BR");
+
+        /* MENSAGEM */
+
+        const mensagem = document.createElement("p");
+
+        mensagem.className = "warning-text";
+
+        mensagem.textContent = item.message;
+
+        card.append(header, data, mensagem);
+
+        /* CONFIRMAÇÃO DE LEITURA */
+
+        if (!item.acknowledged_at) {
+
+            const botao = document.createElement("button");
+
+            botao.type = "button";
+
+            botao.className = "warning-acknowledge";
+
+            botao.textContent = "Confirmar leitura";
+
+            botao.disabled = confirmandoLeitura;
+
+            botao.addEventListener("click", function () {
+
+                confirmarLeituraAdvertencia(item.id);
+
+            });
+
+            card.appendChild(botao);
+
+        } else {
+
+            const leitura = document.createElement("p");
+
+            leitura.className = "warning-date";
+
+            leitura.textContent =
+                "Leitura confirmada em " +
+                new Date(item.acknowledged_at)
+                    .toLocaleString("pt-BR");
+
+            card.appendChild(leitura);
+
+        }
+
+        listaAdvertencias.appendChild(card);
+
+    });
+
+}
+
+/* CARREGAR ADVERTÊNCIAS */
+
+async function carregarAdvertencias() {
+
+    const versao = versaoSessao;
+
+    if (!usuarioAtual) return false;
+
+    listaAdvertencias.setAttribute("aria-busy", "true");
+
+    statusAdvertencias.textContent =
+        "Carregando advertências...";
+
+    try {
+
+        const { data, error } =
+            await supabaseClient.rpc(
+                "get_my_moderation_warnings"
+            );
+
+        if (versao !== versaoSessao) return false;
+
+        if (error) throw error;
+
+        advertencias = data || [];
+
+        renderizarAdvertencias();
+
+        painelAdvertencias.hidden = false;
+
+        statusAdvertencias.textContent = "";
+
+        return true;
+
+    } catch (erro) {
+
+        if (versao !== versaoSessao) return false;
+
+        limparAdvertencias();
+
+        statusAdvertencias.textContent =
+            "Não foi possível carregar suas advertências. " +
+            "Atualize a página para tentar novamente.";
+
+        return false;
+
+    } finally {
+
+        if (versao === versaoSessao) {
+
+            listaAdvertencias.setAttribute(
+                "aria-busy", "false"
+            );
+
+        }
+
+    }
+
+}
+
+/* CONFIRMAR LEITURA */
+
+async function confirmarLeituraAdvertencia(warningId) {
+
+    if (confirmandoLeitura || !usuarioAtual) return;
+
+    const advertencia = advertencias.find(
+        item => item.id === warningId
+    );
+
+    if (!advertencia || advertencia.acknowledged_at) {
+        return;
+    }
+
+    const versao = versaoSessao;
+
+    confirmandoLeitura = true;
+
+    renderizarAdvertencias();
+
+    statusAdvertencias.textContent =
+        "Confirmando leitura...";
+
+    try {
+
+        const { data, error } =
+            await supabaseClient.rpc(
+                "acknowledge_moderation_warning",
+                {
+                    p_warning_id: warningId
+                }
+            );
+
+        if (versao !== versaoSessao) return;
+
+        if (error || data !== true) {
+
+            throw new Error(
+                "Não foi possível confirmar a leitura."
+            );
+
+        }
+
+        const atualizado =
+            await carregarAdvertencias();
+
+        if (
+            atualizado &&
+            versao === versaoSessao
+        ) {
+
+            statusAdvertencias.textContent =
+                "Leitura confirmada com sucesso.";
+
+        }
+
+    } catch (erro) {
+
+        if (versao !== versaoSessao) return;
+
+        statusAdvertencias.textContent =
+            "Não foi possível confirmar a leitura. " +
+            "Tente novamente.";
+
+    } finally {
+
+        if (versao === versaoSessao) {
+
+            confirmandoLeitura = false;
+
+            renderizarAdvertencias();
+
+        }
+
+    }
+
+}
+
+/* INICIALIZAR PÁGINA */
+
+async function inicializarAdvertencias(userId, versao) {
+
+    try {
+
+        const {
+            data: { user },
+            error
+        } = await supabaseClient.auth.getUser();
+
+        if (versao !== versaoSessao) return;
+
+        if (error || !user || user.id !== userId) {
+
+            limparAdvertencias();
+
+            statusAdvertencias.textContent =
+                "Entre na sua conta para consultar advertências.";
+
+            return;
+
+        }
+
+        /* CARREGAR TEMA DO USUÁRIO */
+
+        try {
+
+            const tema =
+                await LumaTheme.carregarPreferencia(
+                    supabaseClient,
+                    user.id
+                );
+
+            if (versao !== versaoSessao) return;
+
+            LumaTheme.aplicarTema(tema || "dark");
+
+        } catch (erro) {
+
+            if (versao !== versaoSessao) return;
+
+            if (typeof LumaTheme !== "undefined") {
+
+                LumaTheme.aplicarTema("dark");
+
+            }
+
+        }
+
+        await carregarAdvertencias();
+
+    } catch (erro) {
+
+        if (versao !== versaoSessao) return;
+
+        limparAdvertencias();
+
+        statusAdvertencias.textContent =
+            "Não foi possível verificar sua sessão.";
+
+    }
+
+}
+
+/* MONITORAR ALTERAÇÕES DE SESSÃO */
+
+supabaseClient.auth.onAuthStateChange(
+    function (evento, sessao) {
+
+        const novoUsuario =
+            sessao?.user?.id || null;
+
+        if (
+            evento !== "INITIAL_SESSION" &&
+            novoUsuario === usuarioAtual
+        ) {
+            return;
+        }
+
+        versaoSessao++;
+
+        const versao = versaoSessao;
+
+        usuarioAtual = novoUsuario;
+
+        confirmandoLeitura = false;
+
+        limparAdvertencias();
+
+        if (!usuarioAtual) {
+
+            statusAdvertencias.textContent =
+                "Entre na sua conta para consultar advertências.";
+
+            return;
+
+        }
+
+        statusAdvertencias.textContent =
+            "Carregando advertências...";
+
+        setTimeout(function () {
+
+            if (versao !== versaoSessao) return;
+
+            inicializarAdvertencias(
+                novoUsuario,
+                versao
+            );
+
+        }, 0);
+
+    }
+);
+
+/* PROTEGER DADOS AO SAIR DA PÁGINA */
+
+window.addEventListener("pagehide", function () {
+
+    versaoSessao++;
+
+    limparAdvertencias();
+
+});
+
+window.addEventListener("pageshow", function (evento) {
+
+    if (evento.persisted) {
+
+        window.location.reload();
+
+    }
+
+});
 
     </script>
 
