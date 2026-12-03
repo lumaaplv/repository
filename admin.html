@@ -1113,6 +1113,158 @@ html[data-theme="light"] .report-priority-medium {
     </section>
 
 </main>
+    <!-- LUMA — MODAL DE ANÁLISE DE DENÚNCIAS -->
+
+<dialog id="report-review-modal"
+        aria-labelledby="report-review-title">
+
+    <div class="report-modal-header">
+
+        <h2 id="report-review-title">
+            Análise da denúncia
+        </h2>
+
+        <button type="button"
+                id="close-report-review"
+                aria-label="Fechar análise">
+
+            <i data-lucide="x"></i>
+
+        </button>
+
+    </div>
+
+    <p id="report-review-message" role="status"></p>
+
+    <div id="report-review-content" hidden>
+
+        <div class="report-review-badges">
+
+            <span id="review-report-priority"></span>
+
+            <span id="review-report-status"
+                  class="status-label"></span>
+
+        </div>
+
+        <h3 id="review-report-reason"></h3>
+
+        <p id="review-report-date"></p>
+
+        <!-- USUÁRIO DENUNCIADO -->
+
+        <section class="review-section">
+
+            <h3>
+                <i data-lucide="user"></i>
+                Usuário denunciado
+            </h3>
+
+            <div id="review-reported-user"></div>
+
+        </section>
+
+        <!-- CONTEÚDO DENUNCIADO -->
+
+        <section class="review-section">
+
+            <h3>
+                <i data-lucide="file-text"></i>
+                Conteúdo denunciado
+            </h3>
+
+            <div id="review-reported-content"></div>
+
+        </section>
+
+        <!-- DESCRIÇÃO -->
+
+        <section class="review-section">
+
+            <h3>
+                <i data-lucide="flag"></i>
+                Descrição da denúncia
+            </h3>
+
+            <div id="review-report-description"></div>
+
+        </section>
+
+        <!-- OBSERVAÇÕES INTERNAS -->
+
+        <section class="review-section">
+
+            <label for="review-moderation-notes">
+                Observações internas da moderação
+            </label>
+
+            <textarea
+                id="review-moderation-notes"
+                maxlength="2000"
+                rows="5"
+                placeholder="Registre os fundamentos da análise..."
+            ></textarea>
+
+            <small id="review-notes-counter">
+                0/2000 caracteres
+            </small>
+
+        </section>
+
+        <!-- AÇÕES ADMINISTRATIVAS -->
+
+        <section class="review-section">
+
+            <h3>
+                <i data-lucide="shield-check"></i>
+                Ações administrativas
+            </h3>
+
+            <div class="review-actions">
+
+                <button type="button"
+                        id="review-start"
+                        disabled>
+                    Iniciar análise
+                </button>
+
+                <button type="button"
+                        id="review-save-notes"
+                        disabled>
+                    Salvar observações
+                </button>
+
+                <button type="button"
+                        id="review-dismiss"
+                        disabled>
+                    Arquivar denúncia
+                </button>
+
+                <button type="button"
+                        id="review-warning"
+                        disabled>
+                    Aplicar advertência
+                </button>
+
+                <button type="button"
+                        id="review-remove-content"
+                        disabled>
+                    Remover conteúdo
+                </button>
+
+                <button type="button"
+                        id="review-suspend"
+                        disabled>
+                    Suspender usuário
+                </button>
+
+            </div>
+
+        </section>
+
+    </div>
+
+</dialog>
 
 <script>
 
