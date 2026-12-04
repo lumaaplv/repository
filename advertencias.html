@@ -297,7 +297,147 @@
             }
 
         }
+/* =========================================
+   LUMA — CONTESTAÇÕES DE ADVERTÊNCIAS
+   ========================================= */
 
+.warning-revoked {
+    background: #DDEDE4;
+    color: #286044;
+}
+
+.appeal-section {
+    margin-top: 20px;
+    padding: 18px;
+    border: 1px solid var(--luma-border);
+    border-radius: 14px;
+    background: var(--luma-input);
+}
+
+.appeal-section h3 {
+    font-size: 15px;
+    font-weight: 800;
+    margin: 0 0 12px;
+}
+
+.appeal-section p {
+    font-size: 13px;
+    line-height: 1.7;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+.appeal-open-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 13px;
+    border: 1px solid var(--luma-border);
+    border-radius: 12px;
+    background: var(--luma-card);
+    color: var(--luma-text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.appeal-open-button svg {
+    width: 18px;
+    height: 18px;
+}
+
+.appeal-form {
+    margin-top: 18px;
+}
+
+.appeal-form textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 130px;
+    padding: 14px;
+    border: 1px solid var(--luma-border);
+    border-radius: 12px;
+    background: var(--luma-card);
+    color: var(--luma-text);
+    font: inherit;
+    font-size: 14px;
+    resize: vertical;
+}
+
+.appeal-counter {
+    display: block;
+    text-align: right;
+    margin-top: 6px;
+    font-size: 12px;
+    color: var(--luma-text-secondary);
+}
+
+.appeal-submit {
+    width: 100%;
+    padding: 13px;
+    margin-top: 12px;
+    border: none;
+    border-radius: 12px;
+    background: var(--luma-accent);
+    color: var(--luma-accent-text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.appeal-submit:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.appeal-status {
+    display: inline-flex;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 800;
+    background: var(--luma-tag-bg);
+    color: var(--luma-tag-text);
+}
+
+.appeal-status-pending {
+    background: #F5E9CF;
+    color: #78550A;
+}
+
+.appeal-status-accepted {
+    background: #DDEDE4;
+    color: #286044;
+}
+
+.appeal-status-rejected {
+    background: #F5DFDF;
+    color: #913B45;
+}
+
+.appeal-decision {
+    margin-top: 15px;
+    padding: 14px;
+    border-radius: 12px;
+    border: 1px solid var(--luma-border);
+    background: var(--luma-card);
+}
+
+@media (max-width: 600px) {
+
+    .appeal-section {
+        padding: 14px;
+    }
+
+    .appeal-form textarea {
+        font-size: 16px;
+    }
+
+}
     </style>
 
 </head>
@@ -465,7 +605,9 @@ function atualizarContadoresAdvertencias() {
     document.getElementById(
         "unread-warnings"
     ).textContent = advertencias.filter(
-        item => !item.acknowledged_at
+       item =>
+    item.status === "active" &&
+    !item.acknowledged_at
     ).length;
 
 }
@@ -485,7 +627,237 @@ function limparAdvertencias() {
     atualizarContadoresAdvertencias();
 
 }
+/* =========================================
+   LUMA — INTERFACE DE CONTESTAÇÕES
+   ========================================= */
 
+const statusContestacoes = {
+
+    pending: "Pendente",
+
+    under_review: "Em análise",
+
+    accepted: "Aceita",
+
+    rejected: "Rejeitada"
+
+};
+
+function criarSecaoContestacao(item) {
+
+    const secao = document.createElement("section");
+
+    secao.className = "appeal-section";
+
+    /* CONTESTAÇÃO EXISTENTE */
+
+    if (item.appeal_id) {
+
+        const titulo = document.createElement("h3");
+
+        titulo.textContent = "Minha contestação";
+
+        const status = document.createElement("span");
+
+        status.className =
+            "appeal-status appeal-status-" +
+            item.appeal_status;
+
+        status.textContent =
+            statusContestacoes[item.appeal_status] ||
+            "Status indisponível";
+
+        const descricao = document.createElement("p");
+
+        const mensagens = {
+
+            pending:
+                "Sua solicitação aguarda uma nova análise.",
+
+            under_review:
+                "A equipe LUMA está reavaliando sua solicitação.",
+
+            accepted:
+                "Sua contestação foi aceita.",
+
+            rejected:
+                "Sua contestação foi rejeitada."
+
+        };
+
+        descricao.textContent =
+            mensagens[item.appeal_status] || "";
+
+        secao.append(titulo, status, descricao);
+
+        /* DATA DA SOLICITAÇÃO */
+
+        if (item.appeal_created_at) {
+
+            const data = document.createElement("small");
+
+            data.className = "warning-date";
+
+            data.textContent =
+                "Solicitada em " +
+                new Date(item.appeal_created_at)
+                    .toLocaleString("pt-BR");
+
+            secao.appendChild(data);
+
+        }
+
+        /* RESPOSTA DA MODERAÇÃO */
+
+        if (
+            ["accepted", "rejected"]
+                .includes(item.appeal_status) &&
+            item.appeal_decision_message
+        ) {
+
+            const decisao = document.createElement("div");
+
+            decisao.className = "appeal-decision";
+
+            const tituloDecisao =
+                document.createElement("strong");
+
+            tituloDecisao.textContent =
+                "Resposta da equipe LUMA";
+
+            const mensagem =
+                document.createElement("p");
+
+            mensagem.textContent =
+                item.appeal_decision_message;
+
+            decisao.append(tituloDecisao, mensagem);
+
+            secao.appendChild(decisao);
+
+        }
+
+        return secao;
+
+    }
+
+    /* VERIFICAR ELEGIBILIDADE */
+
+    if (!item.can_appeal || item.status !== "active") {
+
+        return null;
+
+    }
+
+    /* ABRIR FORMULÁRIO */
+
+    const botao = document.createElement("button");
+
+    botao.type = "button";
+
+    botao.className = "appeal-open-button";
+
+    botao.innerHTML =
+        '<i data-lucide="scale"></i>' +
+        'Solicitar revisão da decisão';
+
+    botao.setAttribute("aria-expanded", "false");
+
+    const formulario = document.createElement("form");
+
+    formulario.className = "appeal-form";
+
+    formulario.hidden = true;
+
+    const descricao = document.createElement("p");
+
+    descricao.textContent =
+        "Explique por que você considera que a advertência " +
+        "deve ser revista. Não inclua dados médicos ou " +
+        "informações pessoais desnecessárias.";
+
+    const campo = document.createElement("textarea");
+
+    campo.maxLength = 2000;
+
+    campo.required = true;
+
+    campo.placeholder =
+        "Escreva sua justificativa...";
+
+    campo.setAttribute(
+        "aria-label",
+        "Justificativa da contestação"
+    );
+
+    const contador = document.createElement("small");
+
+    contador.className = "appeal-counter";
+
+    contador.textContent = "0/2000 caracteres";
+
+    const enviar = document.createElement("button");
+
+    enviar.type = "submit";
+
+    enviar.className = "appeal-submit";
+
+    enviar.textContent = "Enviar contestação";
+
+    enviar.disabled = true;
+
+    /* ABRIR E FECHAR */
+
+    botao.addEventListener("click", function () {
+
+        formulario.hidden = !formulario.hidden;
+
+        botao.setAttribute(
+            "aria-expanded",
+            String(!formulario.hidden)
+        );
+
+        if (!formulario.hidden) {
+
+            campo.focus();
+
+        }
+
+    });
+
+    /* CONTADOR */
+
+    campo.addEventListener("input", function () {
+
+        contador.textContent =
+            campo.value.length +
+            "/2000 caracteres";
+
+    });
+
+    /* ENVIO AINDA NÃO CONECTADO */
+
+    formulario.addEventListener(
+        "submit",
+        function (evento) {
+
+            evento.preventDefault();
+
+        }
+    );
+
+    formulario.append(
+        descricao,
+        campo,
+        contador,
+        enviar
+    );
+
+    secao.append(botao, formulario);
+
+    return secao;
+
+}
 /* RENDERIZAR ADVERTÊNCIAS */
 
 function renderizarAdvertencias() {
@@ -517,17 +889,29 @@ function renderizarAdvertencias() {
 
         const status = document.createElement("span");
 
-        status.className =
-            "warning-status " +
-            (
-                item.acknowledged_at
-                    ? "warning-read"
-                    : "warning-unread"
-            );
+        if (item.status === "revoked") {
 
-        status.textContent = item.acknowledged_at
+    status.className =
+        "warning-status warning-revoked";
+
+    status.textContent = "Revogada";
+
+} else {
+
+    status.className =
+        "warning-status " +
+        (
+            item.acknowledged_at
+                ? "warning-read"
+                : "warning-unread"
+        );
+
+    status.textContent =
+        item.acknowledged_at
             ? "Leitura confirmada"
             : "Não lida";
+
+}
 
         header.append(titulo, status);
 
@@ -554,7 +938,10 @@ function renderizarAdvertencias() {
 
         /* CONFIRMAÇÃO DE LEITURA */
 
-        if (!item.acknowledged_at) {
+        if (
+    item.status === "active" &&
+    !item.acknowledged_at
+) { 
 
             const botao = document.createElement("button");
 
@@ -574,7 +961,7 @@ function renderizarAdvertencias() {
 
             card.appendChild(botao);
 
-        } else {
+       } else if (item.acknowledged_at) {
 
             const leitura = document.createElement("p");
 
@@ -588,11 +975,19 @@ function renderizarAdvertencias() {
             card.appendChild(leitura);
 
         }
+        const secaoContestacao =
+    criarSecaoContestacao(item);
+
+if (secaoContestacao) {
+
+    card.appendChild(secaoContestacao);
+
+}
 
         listaAdvertencias.appendChild(card);
 
     });
-
+lucide.createIcons();
 }
 
 /* CARREGAR ADVERTÊNCIAS */
