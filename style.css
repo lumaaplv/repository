@@ -9576,3 +9576,25 @@ h3 {
 .aceite-diretrizes-luma:focus-within {
     border-color: #21779b;
 }
+/* NOTIFICAÇÕES ADMINISTRATIVAS */
+
+.moderation-notification-avatar {
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #F5E9CF !important;
+    color: #87620C !important;
+
+    border: 1px solid rgba(135, 98, 12, 0.15);
+
+}
+
+.moderation-notification-avatar svg {
+
+    width: 23px;
+    height: 23px;
+    stroke-width: 1.8;
+
+}
