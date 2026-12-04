@@ -3759,6 +3759,9 @@ let mostrandoNotificacoes = false;
 
 
 function mensagemNotificacao(tipo) {
+    if (arguments[0] === "moderation_warning") {
+    return "enviou um novo comunicado individual.";
+}
     const mensagens = {
         like: "curtiu sua publicação.",
         comment: "comentou sua publicação.",
@@ -3874,10 +3877,13 @@ const verificacaoOficial = [
     "verification_revoked"
 ].includes(notificacao.type);
 
-const nome = verificacaoOficial
-    ? "Equipe LUMA"
-    : (perfil?.nome || perfil?.usuario || "Alguém");
+const notificacaoModeracao =
+    notificacao.type === "moderation_warning";
 
+const nome =
+    verificacaoOficial || notificacaoModeracao
+        ? "Equipe LUMA"
+        : (perfil?.nome || perfil?.usuario || "Alguém");
 
         const item = document.createElement("div");
         item.className = "notification-item";
@@ -3908,7 +3914,26 @@ if (verificacaoOficial) {
 
     avatar.textContent = aprovada ? "✓" : "!";
 }
+/* ÍCONE DE NOTIFICAÇÃO DE MODERAÇÃO */
 
+if (notificacaoModeracao) {
+
+    avatar.replaceChildren();
+
+    avatar.classList.add(
+        "moderation-notification-avatar"
+    );
+
+    const icone = document.createElement("i");
+
+    icone.setAttribute(
+        "data-lucide",
+        "shield-alert"
+    );
+
+    avatar.appendChild(icone);
+
+}
 
         const conteudo = document.createElement("div");
         conteudo.className = "notification-content";
@@ -3962,8 +3987,52 @@ if (verificacaoOficial) {
 
     });
 }
+/* DIRECIONAMENTO DAS ADVERTÊNCIAS */
 
+if (notificacaoModeracao) {
+
+    item.style.cursor = "pointer";
+
+    item.setAttribute("role", "link");
+
+    item.setAttribute("tabindex", "0");
+
+    item.setAttribute(
+        "aria-label",
+        "Consultar comunicado individual da equipe LUMA"
+    );
+
+    function abrirNotificacaoModeracao() {
+
+        window.location.href = "advertencias.html";
+
+    }
+
+    item.addEventListener(
+        "click",
+        abrirNotificacaoModeracao
+    );
+
+    item.addEventListener("keydown", function (event) {
+
+        if (
+            event.key === "Enter" ||
+            event.key === " "
+        ) {
+
+            event.preventDefault();
+
+            abrirNotificacaoModeracao();
+
+        }
+
+    });
+
+}
         listaNotificacoes.appendChild(item);
+        if (notificacaoModeracao) {
+    lucide.createIcons();
+}
     });
 }
 
