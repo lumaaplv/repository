@@ -122,41 +122,7 @@ self.addEventListener("push", function (event) {
     })());
 
 });
-/* ABRIR LUMA AO CLICAR NA NOTIFICAÇÃO */
 
-self.addEventListener(
-    "notificationclick",
-    function (event) {
-
-        event.notification.close();
-
-        const destino = new URL(
-            "./feed.html",
-            self.registration.scope
-        ).href;
-
-        event.waitUntil(
-            (async function () {
-
-                const janelas =
-                    await clients.matchAll({
-                        type: "window",
-                        includeUncontrolled: true
-                    });
-
-                for (const janela of janelas) {
-                    if (janela.url === destino) {
-                        await janela.focus();
-                        return;
-                    }
-                }
-
-                await clients.openWindow(destino);
-
-            })()
-        );
-    }
-);
 /* =========================================
    LUMA — ABRIR NOTIFICAÇÕES
    ========================================= */
