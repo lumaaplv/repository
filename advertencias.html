@@ -565,6 +565,7 @@ const advertenciasVazias =
 let usuarioAtual = null;
 let advertencias = [];
 let confirmandoLeitura = false;
+let enviandoContestacao = false;
 let versaoSessao = 0;
 
 /* CATEGORIAS */
@@ -827,25 +828,123 @@ function criarSecaoContestacao(item) {
 
     /* CONTADOR */
 
-    campo.addEventListener("input", function () {
+campo.addEventListener("input", function () {
 
-        contador.textContent =
-            campo.value.length +
-            "/2000 caracteres";
+    contador.textContent =
+        campo.value.length +
+        "/2000 caracteres";
 
-    });
+    enviar.disabled =
+        !campo.value.trim() ||
+        campo.value.length > 2000 ||
+        enviandoContestacao ||
+        confirmandoLeitura;
 
-    /* ENVIO AINDA NÃO CONECTADO */
+});
 
-    formulario.addEventListener(
-        "submit",
-        function (evento) {
+    /* ENVIAR CONTESTAÇÃO */
 
-            evento.preventDefault();
+formulario.addEventListener(
+    "submit",
+    async function (evento) {
+
+        evento.preventDefault();
+
+        if (
+            enviandoContestacao ||
+            confirmandoLeitura ||
+            !usuarioAtual ||
+            !item.can_appeal ||
+            item.status !== "active"
+        ) {
+            return;
+        }
+
+        const justificativa = campo.value.trim();
+
+        if (
+            !justificativa ||
+            justificativa.length > 2000
+        ) {
+            return;
+        }
+
+        const versao = versaoSessao;
+
+        enviandoContestacao = true;
+
+        enviar.disabled = true;
+
+        campo.readOnly = true;
+
+        botao.disabled = true;
+
+        enviar.textContent = "Enviando contestação...";
+
+        statusAdvertencias.textContent = "";
+
+        try {
+
+            const { data, error } =
+                await supabaseClient.rpc(
+                    "submit_moderation_appeal",
+                    {
+                        p_warning_id: item.id,
+                        p_reason: justificativa
+                    }
+                );
+
+            if (versao !== versaoSessao) return;
+
+            if (error || !data) {
+
+                throw new Error(
+                    "Falha ao enviar contestação."
+                );
+
+            }
+
+            const atualizado =
+                await carregarAdvertencias();
+
+            if (versao !== versaoSessao) return;
+
+            statusAdvertencias.textContent =
+                atualizado
+                    ? "Contestação enviada com sucesso."
+                    : "Contestação registrada. Atualize a página para acompanhar sua solicitação.";
+
+        } catch (erro) {
+
+            if (versao !== versaoSessao) return;
+
+            statusAdvertencias.textContent =
+                "Não foi possível confirmar o envio. " +
+                "Atualize a página para verificar sua solicitação.";
+
+        } finally {
+
+            if (versao === versaoSessao) {
+
+                enviandoContestacao = false;
+
+                campo.readOnly = false;
+
+                botao.disabled = false;
+
+                enviar.textContent =
+                    "Enviar contestação";
+
+                enviar.disabled =
+                    !campo.value.trim() ||
+                    campo.value.length > 2000;
+
+            }
 
         }
-    );
 
+    }
+);
     formulario.append(
         descricao,
         campo,
@@ -1054,7 +1153,13 @@ async function carregarAdvertencias() {
 
 async function confirmarLeituraAdvertencia(warningId) {
 
-    if (confirmandoLeitura || !usuarioAtual) return;
+    if (
+    confirmandoLeitura ||
+    enviandoContestacao ||
+    !usuarioAtual
+) {
+    return;
+}
 
     const advertencia = advertencias.find(
         item => item.id === warningId
@@ -1215,6 +1320,7 @@ supabaseClient.auth.onAuthStateChange(
         usuarioAtual = novoUsuario;
 
         confirmandoLeitura = false;
+        enviandoContestacao = false;
 
         limparAdvertencias();
 
