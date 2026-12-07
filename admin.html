@@ -1258,6 +1258,84 @@ html[data-theme="light"] .report-priority-medium {
     }
 
 }
+        /* PAINEL DE CONTESTAÇÕES */
+
+.appeals-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.appeals-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 20px;
+}
+
+.appeals-toolbar select {
+    flex: 1;
+    min-width: 0;
+    padding: 12px;
+    border: 1px solid var(--luma-border);
+    border-radius: 10px;
+    background: var(--luma-input);
+    color: var(--luma-text);
+    font: inherit;
+    font-size: 14px;
+}
+
+.appeals-control {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px 16px;
+    border: 1px solid var(--luma-border);
+    border-radius: 10px;
+    background: var(--luma-card);
+    color: var(--luma-text);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.appeals-control svg {
+    width: 16px;
+    height: 16px;
+}
+
+.appeals-control:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+.appeals-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 24px;
+    font-size: 13px;
+}
+
+#appeals-message {
+    color: var(--luma-text-secondary);
+    font-size: 14px;
+}
+
+@media (max-width: 600px) {
+
+    .appeals-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .appeals-toolbar select {
+        font-size: 16px;
+    }
+
+}
     </style>
    
 </head>
@@ -1302,8 +1380,107 @@ html[data-theme="light"] .report-priority-medium {
     class="admin-tab">
     Denúncias
 </button>
-</div>
+    <button type="button"
+    id="tab-contestacoes"
+    class="admin-tab">
 
+    Contestações
+
+</button>
+</div>
+<div id="painel-contestacoes" hidden>
+
+    <div class="admin-stats appeals-stats">
+
+        <div class="stat-card">
+            <strong id="appeals-pending-count">—</strong>
+            Pendentes
+        </div>
+
+        <div class="stat-card">
+            <strong id="appeals-review-count">—</strong>
+            Em análise
+        </div>
+
+        <div class="stat-card">
+            <strong id="appeals-accepted-count">—</strong>
+            Aceitas
+        </div>
+
+        <div class="stat-card">
+            <strong id="appeals-rejected-count">—</strong>
+            Rejeitadas
+        </div>
+
+    </div>
+
+    <section class="request-card">
+
+        <h2>Contestações de advertências</h2>
+
+        <p>
+            Gerencie as solicitações de revisão
+            das advertências da comunidade.
+        </p>
+
+        <div class="appeals-toolbar">
+
+            <select id="appeals-status-filter"
+                aria-label="Filtrar contestações">
+
+                <option value="">Todas</option>
+                <option value="pending">Pendentes</option>
+                <option value="under_review">Em análise</option>
+                <option value="accepted">Aceitas</option>
+                <option value="rejected">Rejeitadas</option>
+
+            </select>
+
+            <button type="button"
+                id="refresh-appeals"
+                class="appeals-control"
+                disabled>
+
+                <i data-lucide="refresh-cw"></i>
+                Atualizar
+
+            </button>
+
+        </div>
+
+    </section>
+
+    <p id="appeals-message" role="status">
+        Consulta ainda não conectada.
+    </p>
+
+    <div id="appeals-container"></div>
+
+    <div class="appeals-pagination">
+
+        <button type="button"
+            id="appeals-previous"
+            class="appeals-control"
+            disabled>
+
+            Anterior
+
+        </button>
+
+        <span id="appeals-page">Página 1</span>
+
+        <button type="button"
+            id="appeals-next"
+            class="appeals-control"
+            disabled>
+
+            Próxima
+
+        </button>
+
+    </div>
+
+</div>
 <div id="painel-verificacoes">
         <div class="admin-stats">
             <div class="stat-card">
@@ -1966,27 +2143,40 @@ let comunicadoEmEdicao = null;
 
 function selecionarAbaAdmin(aba) {
 
-    painelVerificacoes.hidden = aba !== "verificacoes";
-    painelComunicados.hidden = aba !== "comunicados";
-    painelDenuncias.hidden = aba !== "denuncias";
+    const abas = [
+        "verificacoes",
+        "comunicados",
+        "denuncias",
+        "contestacoes"
+    ];
 
-    tabVerificacoes.classList.toggle(
-        "active",
-        aba === "verificacoes"
-    );
+    abas.forEach(function(nome) {
 
-    tabComunicados.classList.toggle(
-        "active",
-        aba === "comunicados"
-    );
+        const botao =
+            document.getElementById("tab-" + nome);
 
-    tabDenuncias.classList.toggle(
-        "active",
-        aba === "denuncias"
-    );
+        const painel =
+            document.getElementById("painel-" + nome);
+
+        botao.classList.toggle(
+            "active",
+            aba === nome
+        );
+
+        painel.hidden = aba !== nome;
+
+    });
+    const tabContestacoes =
+    document.getElementById("tab-contestacoes");
+
+tabContestacoes.addEventListener("click", function() {
+
+    selecionarAbaAdmin("contestacoes");
+
+});
 
 }
-
+   
 tabVerificacoes.addEventListener("click", function () {
 
     selecionarAbaAdmin("verificacoes");
