@@ -3986,6 +3986,196 @@ modalAnaliseContestacao.addEventListener(
 
     }
 );
+    /* CARREGAR DETALHES DA CONTESTAÇÃO */
+
+async function abrirAnaliseContestacao(appealId) {
+
+    const versao = ++versaoAnaliseContestacao;
+
+    contestacaoEmAnalise = appealId;
+
+    detalhesContestacaoAtual = null;
+
+    conteudoAnaliseContestacao.hidden = true;
+
+    observacoesContestacao.value = "";
+
+    observacoesContestacao.disabled = true;
+
+    document.getElementById(
+        "review-appeal-decision-section"
+    ).hidden = true;
+
+    modalAnaliseContestacao
+        .querySelectorAll(".appeal-review-actions button")
+        .forEach(function(botao) {
+
+            botao.disabled = true;
+
+        });
+
+    mensagemAnaliseContestacao.textContent =
+        "Carregando contestação...";
+
+    if (!modalAnaliseContestacao.open) {
+
+        modalAnaliseContestacao.showModal();
+
+    }
+
+    try {
+
+        const { data, error } =
+            await supabaseClient.rpc(
+                "get_admin_appeal_details",
+                {
+                    p_appeal_id: appealId
+                }
+            );
+
+        if (
+            versao !== versaoAnaliseContestacao ||
+            !modalAnaliseContestacao.open
+        ) return;
+
+        if (error || !data) {
+
+            throw new Error("Contestação indisponível.");
+
+        }
+
+        detalhesContestacaoAtual = data;
+
+        mensagemAnaliseContestacao.textContent = "";
+
+        renderizarDetalhesContestacao(data);
+
+        conteudoAnaliseContestacao.hidden = false;
+
+    } catch (error) {
+
+        if (versao !== versaoAnaliseContestacao) return;
+
+        mensagemAnaliseContestacao.textContent =
+            "Contestação indisponível ou acesso não autorizado.";
+
+        conteudoAnaliseContestacao.hidden = true;
+
+    }
+
+}
+    /* RENDERIZAR DETALHES DA CONTESTAÇÃO */
+
+function renderizarDetalhesContestacao(dados) {
+
+    const recurso = dados.appeal;
+
+    const advertencia = dados.warning;
+
+    const usuario = dados.user;
+
+    const permissoes = dados.permissions;
+
+    document.getElementById(
+        "review-appeal-status"
+    ).textContent =
+        "Status: " +
+        (
+            statusContestacoes[recurso.status] ||
+            "Indisponível"
+        );
+
+    document.getElementById(
+        "review-appeal-date"
+    ).textContent =
+        "Solicitada em: " +
+        new Date(recurso.created_at)
+            .toLocaleString("pt-BR");
+
+    document.getElementById(
+        "review-appeal-user"
+    ).textContent =
+        "Usuário: " +
+        (usuario?.nome || "Indisponível") +
+        (
+            usuario?.usuario
+                ? " (@" + usuario.usuario + ")"
+                : ""
+        );
+
+    document.getElementById(
+        "review-appeal-warning-reason"
+    ).textContent =
+        "Categoria: " +
+        (
+            categoriasDenuncias[advertencia.reason]?.titulo ||
+            advertencia.reason
+        );
+
+    document.getElementById(
+        "review-appeal-warning-status"
+    ).textContent =
+        "Situação: " +
+        (
+            advertencia.status === "revoked"
+                ? "Revogada"
+                : "Ativa"
+        );
+
+    document.getElementById(
+        "review-appeal-warning-message"
+    ).textContent =
+        advertencia.message || "";
+
+    document.getElementById(
+        "review-appeal-reason"
+    ).textContent =
+        recurso.reason || "";
+
+    observacoesContestacao.value =
+        recurso.internal_notes || "";
+
+    document.getElementById(
+        "review-appeal-notes-counter"
+    ).textContent =
+        observacoesContestacao.value.length +
+        "/2000 caracteres";
+
+    /* DECISÃO FINAL */
+
+    const decisaoConcluida =
+        ["accepted", "rejected"].includes(
+            recurso.status
+        );
+
+    document.getElementById(
+        "review-appeal-decision-section"
+    ).hidden = !decisaoConcluida;
+
+    document.getElementById(
+        "review-appeal-decision-message"
+    ).textContent =
+        decisaoConcluida
+            ? recurso.decision_message || ""
+            : "";
+
+    /* PERMISSÕES */
+
+    observacoesContestacao.disabled = true;
+
+    if (permissoes.can_start_review) {
+
+        mensagemAnaliseContestacao.textContent =
+            "Contestação disponível para sua análise.";
+
+    } else if (permissoes.can_review) {
+
+        mensagemAnaliseContestacao.textContent =
+            "Você é o moderador responsável.";
+
+    }
+
+}
 /* RENDERIZAR CONTESTAÇÕES */
 
 function renderizarContestacoes() {
@@ -4052,9 +4242,18 @@ function renderizarContestacoes() {
         botao.className = "appeals-control";
 
         botao.textContent =
-            "Visualizar contestação";
+    "Visualizar contestação";
 
-        botao.disabled = true;
+botao.disabled = !(
+    item.can_start_review ||
+    item.is_assigned_to_me
+);
+
+botao.addEventListener("click", function() {
+
+    abrirAnaliseContestacao(item.id);
+
+});
 
         acoes.appendChild(botao);
 
