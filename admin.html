@@ -3949,6 +3949,15 @@ let contestacaoEmAnalise = null;
 let detalhesContestacaoAtual = null;
 
 let versaoAnaliseContestacao = 0;
+const botaoIniciarContestacao =
+    document.getElementById("review-appeal-start");
+
+const botaoSalvarObservacoesContestacao =
+    document.getElementById("review-appeal-save-notes");
+
+let iniciandoContestacao = false;
+
+let salvandoObservacoesContestacao = false;
 
 document.getElementById(
     "close-appeal-review"
@@ -4051,6 +4060,7 @@ async function abrirAnaliseContestacao(appealId) {
         renderizarDetalhesContestacao(data);
 
         conteudoAnaliseContestacao.hidden = false;
+        atualizarPermissoesContestacao();
 
     } catch (error) {
 
@@ -4176,6 +4186,216 @@ function renderizarDetalhesContestacao(dados) {
     }
 
 }
+    /* PERMISSÕES DA ANÁLISE DE CONTESTAÇÕES */
+
+function atualizarPermissoesContestacao() {
+
+    const permissoes =
+        detalhesContestacaoAtual?.permissions;
+
+    const ocupado =
+        iniciandoContestacao ||
+        salvandoObservacoesContestacao;
+
+    const podeEditar =
+        permissoes?.can_review === true &&
+        !ocupado;
+
+    botaoIniciarContestacao.disabled = !(
+        permissoes?.can_start_review === true &&
+        !ocupado
+    );
+
+    observacoesContestacao.disabled =
+        !podeEditar;
+
+    const observacoesSalvas =
+        detalhesContestacaoAtual
+            ?.appeal?.internal_notes || "";
+
+    botaoSalvarObservacoesContestacao.disabled = !(
+        podeEditar &&
+        observacoesContestacao.value.trim() !==
+            observacoesSalvas.trim() &&
+        observacoesContestacao.value.length <= 2000
+    );
+
+}
+    /* INICIAR ANÁLISE DA CONTESTAÇÃO */
+
+async function iniciarAnaliseContestacao() {
+
+    if (
+        iniciandoContestacao ||
+        salvandoObservacoesContestacao ||
+        !contestacaoEmAnalise ||
+        !detalhesContestacaoAtual
+            ?.permissions?.can_start_review
+    ) return;
+
+    const id = contestacaoEmAnalise;
+
+    const versao = versaoAnaliseContestacao;
+
+    iniciandoContestacao = true;
+
+    atualizarPermissoesContestacao();
+
+    mensagemAnaliseContestacao.textContent =
+        "Iniciando análise...";
+
+    try {
+
+        const { data, error } =
+            await supabaseClient.rpc(
+                "start_appeal_review",
+                {
+                    p_appeal_id: id
+                }
+            );
+
+        if (versao !== versaoAnaliseContestacao)
+            return;
+
+        if (error || data !== true) {
+
+            throw new Error(
+                "Não foi possível iniciar a análise."
+            );
+
+        }
+
+        await abrirAnaliseContestacao(id);
+
+        await carregarContestacoes();
+
+    } catch (error) {
+
+        if (versao === versaoAnaliseContestacao) {
+
+            mensagemAnaliseContestacao.textContent =
+                "Não foi possível assumir esta contestação. Atualize a consulta.";
+
+        }
+
+    } finally {
+
+        iniciandoContestacao = false;
+
+        atualizarPermissoesContestacao();
+
+    }
+
+}
+    /* SALVAR OBSERVAÇÕES DA CONTESTAÇÃO */
+
+async function salvarObservacoesContestacao() {
+
+    if (
+        iniciandoContestacao ||
+        salvandoObservacoesContestacao ||
+        !contestacaoEmAnalise ||
+        !detalhesContestacaoAtual
+            ?.permissions?.can_review
+    ) return;
+
+    const id = contestacaoEmAnalise;
+
+    const versao = versaoAnaliseContestacao;
+
+    const observacoes =
+        observacoesContestacao.value.trim();
+
+    const observacoesAnteriores =
+        detalhesContestacaoAtual
+            .appeal.internal_notes ?? null;
+
+    if (observacoes.length > 2000) return;
+
+    salvandoObservacoesContestacao = true;
+
+    atualizarPermissoesContestacao();
+
+    mensagemAnaliseContestacao.textContent =
+        "Salvando observações...";
+
+    try {
+
+        const { data, error } =
+            await supabaseClient.rpc(
+                "save_appeal_moderation_notes",
+                {
+                    p_appeal_id: id,
+
+                    p_notes: observacoes || null,
+
+                    p_expected_notes:
+                        observacoesAnteriores
+                }
+            );
+
+        if (versao !== versaoAnaliseContestacao)
+            return;
+
+        if (error || data !== true) {
+
+            throw new Error(
+                "Não foi possível salvar."
+            );
+
+        }
+
+        detalhesContestacaoAtual
+            .appeal.internal_notes =
+                observacoes || null;
+
+        mensagemAnaliseContestacao.textContent =
+            "Observações salvas com sucesso.";
+
+    } catch (error) {
+
+        if (versao === versaoAnaliseContestacao) {
+
+            mensagemAnaliseContestacao.textContent =
+                "Não foi possível salvar as observações. A análise pode ter sido atualizada.";
+
+        }
+
+    } finally {
+
+        salvandoObservacoesContestacao = false;
+
+        atualizarPermissoesContestacao();
+
+    }
+
+}
+/* EVENTOS DA ANÁLISE DE CONTESTAÇÕES */
+
+botaoIniciarContestacao.addEventListener(
+    "click",
+    iniciarAnaliseContestacao
+);
+
+botaoSalvarObservacoesContestacao.addEventListener(
+    "click",
+    salvarObservacoesContestacao
+);
+
+observacoesContestacao.addEventListener(
+    "input",
+    function() {
+
+        document.getElementById(
+            "review-appeal-notes-counter"
+        ).textContent =
+            observacoesContestacao.value.length +
+            "/2000 caracteres";
+
+        atualizarPermissoesContestacao();
+
+    }
+);
 /* RENDERIZAR CONTESTAÇÕES */
 
 function renderizarContestacoes() {
