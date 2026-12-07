@@ -1336,6 +1336,158 @@ html[data-theme="light"] .report-priority-medium {
     }
 
 }
+        /* JANELA DE ANÁLISE DE CONTESTAÇÕES */
+
+#appeal-review-modal {
+    box-sizing: border-box;
+    width: min(720px, calc(100% - 24px));
+    max-height: 90dvh;
+    overflow-y: auto;
+    padding: 26px;
+    border: 1px solid var(--luma-border);
+    border-radius: 22px;
+    background: var(--luma-card);
+    color: var(--luma-text);
+    box-shadow: var(--luma-shadow);
+}
+
+#appeal-review-modal::backdrop {
+    background: rgba(0, 0, 0, 0.65);
+    backdrop-filter: blur(5px);
+}
+
+.appeal-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 24px;
+}
+
+.appeal-modal-header h2 {
+    margin: 0;
+    font-size: 23px;
+}
+
+#close-appeal-review {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border: 1px solid var(--luma-border);
+    border-radius: 12px;
+    background: var(--luma-input);
+    color: var(--luma-text);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.appeal-review-section {
+    padding: 18px;
+    margin-bottom: 16px;
+    border: 1px solid var(--luma-border);
+    border-radius: 14px;
+    background: var(--luma-bg);
+}
+
+.appeal-review-section h3 {
+    margin: 0 0 14px;
+    font-size: 15px;
+}
+
+.appeal-review-section p {
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.appeal-review-text {
+    font-size: 14px;
+    line-height: 1.8;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+#review-appeal-notes {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 14px;
+    border: 1px solid var(--luma-border);
+    border-radius: 12px;
+    background: var(--luma-input);
+    color: var(--luma-text);
+    font: inherit;
+    resize: vertical;
+}
+
+#review-appeal-notes-counter {
+    display: block;
+    margin-top: 8px;
+    text-align: right;
+    color: var(--luma-text-secondary);
+}
+
+.appeal-review-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.appeal-review-actions button {
+    padding: 14px;
+    border-radius: 12px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+}
+
+.appeal-primary-button {
+    background: var(--luma-accent);
+    color: var(--luma-accent-text);
+    border: none;
+}
+
+.appeal-accept-button {
+    background: #DDEDE4;
+    color: #286044;
+    border: none;
+}
+
+.appeal-reject-button {
+    background: #F5DFDF;
+    color: #913B45;
+    border: none;
+}
+
+.appeal-review-actions button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+
+    #appeal-review-modal {
+        padding: 16px;
+    }
+
+    .appeal-modal-header h2 {
+        font-size: 19px;
+    }
+
+    .appeal-review-section {
+        padding: 14px;
+    }
+
+    .appeal-review-actions {
+        grid-template-columns: 1fr;
+    }
+
+    #review-appeal-notes {
+        font-size: 16px;
+    }
+
+}
     </style>
    
 </head>
@@ -1676,7 +1828,138 @@ html[data-theme="light"] .report-priority-medium {
 
 </main>
     <!-- LUMA — MODAL DE ANÁLISE DE DENÚNCIAS -->
+<dialog id="appeal-review-modal">
 
+    <div class="appeal-modal-header">
+
+        <h2>
+            Análise de contestação
+        </h2>
+
+        <button type="button"
+            id="close-appeal-review"
+            aria-label="Fechar janela">
+
+            <i data-lucide="x"></i>
+
+        </button>
+
+    </div>
+
+    <p id="appeal-review-message" role="status"></p>
+
+    <div id="appeal-review-content" hidden>
+
+        <div class="appeal-review-section">
+
+            <h3>Informações da contestação</h3>
+
+            <p id="review-appeal-status"></p>
+
+            <p id="review-appeal-date"></p>
+
+            <p id="review-appeal-user"></p>
+
+        </div>
+
+        <div class="appeal-review-section">
+
+            <h3>Advertência original</h3>
+
+            <p id="review-appeal-warning-reason"></p>
+
+            <p id="review-appeal-warning-status"></p>
+
+            <div id="review-appeal-warning-message"
+                class="appeal-review-text">
+            </div>
+
+        </div>
+
+        <div class="appeal-review-section">
+
+            <h3>Justificativa do usuário</h3>
+
+            <div id="review-appeal-reason"
+                class="appeal-review-text">
+            </div>
+
+        </div>
+
+        <div class="appeal-review-section">
+
+            <h3>Observações internas</h3>
+
+            <textarea
+                id="review-appeal-notes"
+                maxlength="2000"
+                rows="5"
+                placeholder="Registre os fundamentos da análise..."
+                aria-label="Observações internas"
+                disabled>
+            </textarea>
+
+            <small id="review-appeal-notes-counter">
+                0/2000 caracteres
+            </small>
+
+        </div>
+
+        <div id="review-appeal-decision-section"
+            class="appeal-review-section"
+            hidden>
+
+            <h3>Decisão final</h3>
+
+            <div id="review-appeal-decision-message"
+                class="appeal-review-text">
+            </div>
+
+        </div>
+
+        <div class="appeal-review-actions">
+
+            <button type="button"
+                id="review-appeal-start"
+                class="appeal-primary-button"
+                disabled>
+
+                Iniciar análise
+
+            </button>
+
+            <button type="button"
+                id="review-appeal-save-notes"
+                class="appeals-control"
+                disabled>
+
+                Salvar observações
+
+            </button>
+
+            <button type="button"
+                id="review-appeal-accept"
+                class="appeal-accept-button"
+                disabled>
+
+                Aceitar contestação
+
+            </button>
+
+            <button type="button"
+                id="review-appeal-reject"
+                class="appeal-reject-button"
+                disabled>
+
+                Rejeitar contestação
+
+            </button>
+
+        </div>
+
+    </div>
+
+</dialog>
 <dialog id="report-review-modal"
         aria-labelledby="report-review-title">
 
@@ -3647,6 +3930,62 @@ async function carregarContestacoes() {
     }
 
 }
+    /* JANELA DE ANÁLISE DE CONTESTAÇÕES */
+
+const modalAnaliseContestacao =
+    document.getElementById("appeal-review-modal");
+
+const mensagemAnaliseContestacao =
+    document.getElementById("appeal-review-message");
+
+const conteudoAnaliseContestacao =
+    document.getElementById("appeal-review-content");
+
+const observacoesContestacao =
+    document.getElementById("review-appeal-notes");
+
+let contestacaoEmAnalise = null;
+
+let detalhesContestacaoAtual = null;
+
+let versaoAnaliseContestacao = 0;
+
+document.getElementById(
+    "close-appeal-review"
+).addEventListener("click", function() {
+
+    modalAnaliseContestacao.close();
+
+});
+
+modalAnaliseContestacao.addEventListener(
+    "close",
+    function() {
+
+        versaoAnaliseContestacao++;
+
+        contestacaoEmAnalise = null;
+
+        detalhesContestacaoAtual = null;
+
+        conteudoAnaliseContestacao.hidden = true;
+
+        mensagemAnaliseContestacao.textContent = "";
+
+        observacoesContestacao.value = "";
+
+        modalAnaliseContestacao
+            .querySelectorAll(
+                ".appeal-review-text, .appeal-review-section p"
+            )
+            .forEach(function(elemento) {
+
+                elemento.textContent = "";
+
+            });
+
+    }
+);
 /* RENDERIZAR CONTESTAÇÕES */
 
 function renderizarContestacoes() {
