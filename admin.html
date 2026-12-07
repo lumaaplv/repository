@@ -2168,10 +2168,45 @@ function selecionarAbaAdmin(aba) {
     });
     const tabContestacoes =
     document.getElementById("tab-contestacoes");
+    const listaContestacoes =
+    document.getElementById("appeals-container");
 
-tabContestacoes.addEventListener("click", function() {
+const mensagemContestacoes =
+    document.getElementById("appeals-message");
+
+const filtroContestacoes =
+    document.getElementById("appeals-status-filter");
+
+const botaoAtualizarContestacoes =
+    document.getElementById("refresh-appeals");
+
+const botaoContestacoesAnterior =
+    document.getElementById("appeals-previous");
+
+const botaoContestacoesProxima =
+    document.getElementById("appeals-next");
+
+let contestacoes = [];
+
+let paginaContestacoes = 0;
+
+let carregandoContestacoes = false;
+
+const LIMITE_CONTESTACOES = 20;
+
+const statusContestacoes = {
+    pending: "Pendente",
+    under_review: "Em análise",
+    accepted: "Aceita",
+    rejected: "Rejeitada"
+};
+tabContestacoes.addEventListener("click", async function() {
 
     selecionarAbaAdmin("contestacoes");
+
+    paginaContestacoes = 0;
+
+    await carregarContestacoes();
 
 });
 
@@ -3492,6 +3527,258 @@ botaoDenunciasProxima.addEventListener("click", async function () {
     await carregarDenuncias();
 
 });
+    /* ESTATÍSTICAS DE CONTESTAÇÕES */
+
+async function carregarEstatisticasContestacoes() {
+
+    const { data, error } =
+        await supabaseClient.rpc(
+            "get_admin_appeal_stats"
+        );
+
+    const campos = {
+
+        "appeals-pending-count": "pending",
+
+        "appeals-review-count": "under_review",
+
+        "appeals-accepted-count": "accepted",
+
+        "appeals-rejected-count": "rejected"
+
+    };
+
+    Object.entries(campos).forEach(
+        function ([id, campo]) {
+
+            document.getElementById(id).textContent =
+                error || !data
+                    ? "—"
+                    : data[campo] ?? 0;
+
+        }
+    );
+
+    if (error) throw error;
+
+}
+/* CARREGAR CONTESTAÇÕES */
+
+async function carregarContestacoes() {
+
+    if (carregandoContestacoes) return;
+
+    carregandoContestacoes = true;
+
+    botaoAtualizarContestacoes.disabled = true;
+    botaoContestacoesAnterior.disabled = true;
+    botaoContestacoesProxima.disabled = true;
+    filtroContestacoes.disabled = true;
+
+    listaContestacoes.replaceChildren();
+
+    mensagemContestacoes.textContent =
+        "Carregando contestações...";
+
+    try {
+
+        await carregarEstatisticasContestacoes();
+
+        const { data, error } =
+            await supabaseClient.rpc(
+                "get_admin_moderation_appeals",
+                {
+                    p_status:
+                        filtroContestacoes.value || null,
+
+                    p_limit:
+                        LIMITE_CONTESTACOES + 1,
+
+                    p_offset:
+                        paginaContestacoes *
+                        LIMITE_CONTESTACOES
+                }
+            );
+
+        if (error) throw error;
+
+        const resultados = data || [];
+
+        contestacoes = resultados.slice(
+            0,
+            LIMITE_CONTESTACOES
+        );
+
+        renderizarContestacoes();
+
+        mensagemContestacoes.textContent =
+            contestacoes.length === 0
+                ? "Nenhuma contestação encontrada."
+                : "";
+
+        document.getElementById(
+            "appeals-page"
+        ).textContent =
+            "Página " + (paginaContestacoes + 1);
+
+        botaoContestacoesAnterior.disabled =
+            paginaContestacoes === 0;
+
+        botaoContestacoesProxima.disabled =
+            resultados.length <= LIMITE_CONTESTACOES;
+
+    } catch (error) {
+
+        contestacoes = [];
+
+        listaContestacoes.replaceChildren();
+
+        mensagemContestacoes.textContent =
+            "Não foi possível carregar as contestações.";
+
+    } finally {
+
+        carregandoContestacoes = false;
+
+        botaoAtualizarContestacoes.disabled = false;
+
+        filtroContestacoes.disabled = false;
+
+    }
+
+}
+/* RENDERIZAR CONTESTAÇÕES */
+
+function renderizarContestacoes() {
+
+    listaContestacoes.replaceChildren();
+
+    contestacoes.forEach(function(item) {
+
+        const card = document.createElement("article");
+
+        card.className = "request-card";
+
+        const titulo = document.createElement("h3");
+
+        titulo.textContent =
+            "Contestação de advertência";
+
+        const status = document.createElement("span");
+
+        status.className = "status-label";
+
+        status.textContent =
+            statusContestacoes[item.status] ||
+            "Status indisponível";
+
+        const data = document.createElement("p");
+
+        data.textContent =
+            "Solicitada em " +
+            new Date(item.created_at)
+                .toLocaleString("pt-BR");
+
+        const situacao = document.createElement("p");
+
+        if (item.status === "pending") {
+
+            situacao.textContent =
+                item.can_start_review
+                    ? "Disponível para sua análise."
+                    : "Aguardando um moderador elegível e independente.";
+
+        } else if (item.status === "under_review") {
+
+            situacao.textContent =
+                item.is_assigned_to_me
+                    ? "Sob sua responsabilidade."
+                    : "Em análise por outro moderador.";
+
+        } else {
+
+            situacao.textContent =
+                "Processo de revisão concluído.";
+
+        }
+
+        const acoes = document.createElement("div");
+
+        acoes.className = "request-actions";
+
+        const botao = document.createElement("button");
+
+        botao.type = "button";
+
+        botao.className = "appeals-control";
+
+        botao.textContent =
+            "Visualizar contestação";
+
+        botao.disabled = true;
+
+        acoes.appendChild(botao);
+
+        card.append(
+            titulo,
+            status,
+            data,
+            situacao,
+            acoes
+        );
+
+        listaContestacoes.appendChild(card);
+
+    });
+
+}
+/* CONTROLES DE CONTESTAÇÕES */
+
+filtroContestacoes.addEventListener(
+    "change",
+    async function() {
+
+        paginaContestacoes = 0;
+
+        await carregarContestacoes();
+
+    }
+);
+
+botaoAtualizarContestacoes.addEventListener(
+    "click",
+    carregarContestacoes
+);
+
+botaoContestacoesAnterior.addEventListener(
+    "click",
+    async function() {
+
+        if (carregandoContestacoes) return;
+
+        if (paginaContestacoes > 0) {
+
+            paginaContestacoes--;
+
+            await carregarContestacoes();
+
+        }
+
+    }
+);
+
+botaoContestacoesProxima.addEventListener(
+    "click",
+    async function() {
+
+        if (carregandoContestacoes) return;
+
+        paginaContestacoes++;
+
+        await carregarContestacoes();
+
+    }
+);
 /* SALVAR COMUNICADO */
 
 formularioComunicado.addEventListener("submit", async function(event) {
