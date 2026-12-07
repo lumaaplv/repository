@@ -1488,6 +1488,44 @@ html[data-theme="light"] .report-priority-medium {
     }
 
 }
+        /* FORMULÁRIO DE DECISÃO */
+
+#appeal-decision-response {
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: 10px;
+    padding: 14px;
+    border: 1px solid var(--luma-border);
+    border-radius: 12px;
+    background: var(--luma-input);
+    color: var(--luma-text);
+    font: inherit;
+    resize: vertical;
+}
+
+#appeal-decision-counter {
+    display: block;
+    text-align: right;
+    margin: 8px 0 16px;
+    color: var(--luma-text-secondary);
+}
+
+#appeal-decision-form label {
+    font-size: 14px;
+    font-weight: 700;
+}
+
+#appeal-decision-description {
+    color: var(--luma-text-secondary);
+}
+
+@media (max-width: 600px) {
+
+    #appeal-decision-response {
+        font-size: 16px;
+    }
+
+}
     </style>
    
 </head>
@@ -1916,7 +1954,54 @@ html[data-theme="light"] .report-priority-medium {
             </div>
 
         </div>
+<form id="appeal-decision-form"
+    class="appeal-review-section"
+    hidden>
 
+    <h3 id="appeal-decision-title">
+        Decisão da contestação
+    </h3>
+
+    <p id="appeal-decision-description"></p>
+
+    <label for="appeal-decision-response">
+        Resposta ao usuário
+    </label>
+
+    <textarea
+        id="appeal-decision-response"
+        maxlength="1000"
+        rows="5"
+        placeholder="Explique os motivos da decisão..."
+        required>
+    </textarea>
+
+    <small id="appeal-decision-counter">
+        0/1000 caracteres
+    </small>
+
+    <div class="appeal-review-actions">
+
+        <button type="button"
+            id="cancel-appeal-decision"
+            class="appeals-control">
+
+            Cancelar
+
+        </button>
+
+        <button type="submit"
+            id="confirm-appeal-decision"
+            class="appeal-primary-button"
+            disabled>
+
+            Confirmar decisão
+
+        </button>
+
+    </div>
+
+</form>
         <div class="appeal-review-actions">
 
             <button type="button"
@@ -3958,6 +4043,27 @@ const botaoSalvarObservacoesContestacao =
 let iniciandoContestacao = false;
 
 let salvandoObservacoesContestacao = false;
+const botaoAceitarContestacao =
+    document.getElementById("review-appeal-accept");
+
+const botaoRejeitarContestacao =
+    document.getElementById("review-appeal-reject");
+
+const formularioDecisaoContestacao =
+    document.getElementById("appeal-decision-form");
+
+const respostaDecisaoContestacao =
+    document.getElementById("appeal-decision-response");
+
+const botaoConfirmarDecisaoContestacao =
+    document.getElementById("confirm-appeal-decision");
+
+const botaoCancelarDecisaoContestacao =
+    document.getElementById("cancel-appeal-decision");
+
+let decisaoContestacao = null;
+
+let decidindoContestacao = false;
 
 document.getElementById(
     "close-appeal-review"
@@ -4004,6 +4110,8 @@ async function abrirAnaliseContestacao(appealId) {
     contestacaoEmAnalise = appealId;
 
     detalhesContestacaoAtual = null;
+
+    limparFormularioDecisaoContestacao();
 
     conteudoAnaliseContestacao.hidden = true;
 
@@ -4193,9 +4301,10 @@ function atualizarPermissoesContestacao() {
     const permissoes =
         detalhesContestacaoAtual?.permissions;
 
-    const ocupado =
-        iniciandoContestacao ||
-        salvandoObservacoesContestacao;
+   const ocupado =
+    iniciandoContestacao ||
+    salvandoObservacoesContestacao ||
+    decidindoContestacao;
 
     const podeEditar =
         permissoes?.can_review === true &&
@@ -4219,7 +4328,26 @@ function atualizarPermissoesContestacao() {
             observacoesSalvas.trim() &&
         observacoesContestacao.value.length <= 2000
     );
+const podeDecidir = podeDecidirContestacao();
 
+botaoAceitarContestacao.disabled =
+    !podeDecidir;
+
+botaoRejeitarContestacao.disabled =
+    !podeDecidir;
+
+botaoConfirmarDecisaoContestacao.disabled = !(
+    podeDecidir &&
+    decisaoContestacao &&
+    respostaDecisaoContestacao.value.trim() &&
+    respostaDecisaoContestacao.value.length <= 1000
+);
+
+respostaDecisaoContestacao.disabled =
+    decidindoContestacao;
+
+botaoCancelarDecisaoContestacao.disabled =
+    decidindoContestacao;
 }
     /* INICIAR ANÁLISE DA CONTESTAÇÃO */
 
@@ -4395,6 +4523,252 @@ observacoesContestacao.addEventListener(
         atualizarPermissoesContestacao();
 
     }
+);
+    /* CONTROLE DA DECISÃO FINAL */
+
+function podeDecidirContestacao() {
+
+    const dados = detalhesContestacaoAtual;
+
+    const observacoesSalvas =
+        dados?.appeal?.internal_notes || "";
+
+    return Boolean(
+
+        modalAnaliseContestacao.open &&
+
+        dados?.permissions?.can_review === true &&
+
+        dados?.appeal?.status === "under_review" &&
+
+        dados?.warning?.status === "active" &&
+
+        observacoesSalvas.trim() &&
+
+        observacoesContestacao.value.trim() ===
+            observacoesSalvas.trim() &&
+
+        !iniciandoContestacao &&
+
+        !salvandoObservacoesContestacao &&
+
+        !decidindoContestacao
+
+    );
+
+}
+
+function limparFormularioDecisaoContestacao() {
+
+    decisaoContestacao = null;
+
+    formularioDecisaoContestacao.hidden = true;
+
+    respostaDecisaoContestacao.value = "";
+
+    document.getElementById(
+        "appeal-decision-counter"
+    ).textContent = "0/1000 caracteres";
+
+}
+
+function abrirFormularioDecisaoContestacao(tipo) {
+
+    if (!podeDecidirContestacao()) return;
+
+    if (!["accepted", "rejected"].includes(tipo))
+        return;
+
+    limparFormularioDecisaoContestacao();
+
+    decisaoContestacao = tipo;
+
+    const aceitar = tipo === "accepted";
+
+    document.getElementById(
+        "appeal-decision-title"
+    ).textContent =
+        aceitar
+            ? "Aceitar contestação"
+            : "Rejeitar contestação";
+
+    document.getElementById(
+        "appeal-decision-description"
+    ).textContent =
+        aceitar
+            ? "A advertência será revogada."
+            : "A advertência permanecerá ativa.";
+
+    botaoConfirmarDecisaoContestacao.textContent =
+        aceitar
+            ? "Confirmar aceitação"
+            : "Confirmar rejeição";
+
+    formularioDecisaoContestacao.hidden = false;
+
+    atualizarPermissoesContestacao();
+
+    respostaDecisaoContestacao.focus();
+
+}
+    /* CONCLUIR CONTESTAÇÃO */
+
+async function concluirContestacao(evento) {
+
+    evento.preventDefault();
+
+    if (
+        !podeDecidirContestacao() ||
+        !contestacaoEmAnalise ||
+        !["accepted", "rejected"]
+            .includes(decisaoContestacao)
+    ) return;
+
+    const resposta =
+        respostaDecisaoContestacao.value.trim();
+
+    if (!resposta || resposta.length > 1000)
+        return;
+
+    const aceitar =
+        decisaoContestacao === "accepted";
+
+    const confirmacao = window.confirm(
+
+        aceitar
+
+            ? "Confirma a aceitação e a revogação da advertência?"
+
+            : "Confirma a rejeição da contestação?"
+
+    );
+
+    if (!confirmacao) return;
+
+    const id = contestacaoEmAnalise;
+
+    const versao = versaoAnaliseContestacao;
+
+    const observacoes =
+        detalhesContestacaoAtual
+            .appeal.internal_notes;
+
+    decidindoContestacao = true;
+
+    atualizarPermissoesContestacao();
+
+    mensagemAnaliseContestacao.textContent =
+        "Registrando decisão...";
+
+    try {
+
+        const { data, error } =
+            await supabaseClient.rpc(
+
+                aceitar
+
+                    ? "accept_moderation_appeal"
+
+                    : "reject_moderation_appeal",
+
+                {
+                    p_appeal_id: id,
+
+                    p_decision_message: resposta,
+
+                    p_expected_notes: observacoes
+                }
+
+            );
+
+        if (error || data !== true) {
+
+            throw new Error(
+                "Não foi possível confirmar a decisão."
+            );
+
+        }
+
+        if (versao === versaoAnaliseContestacao) {
+
+            limparFormularioDecisaoContestacao();
+
+            await abrirAnaliseContestacao(id);
+
+        }
+
+        await carregarContestacoes();
+
+    } catch (error) {
+
+        if (versao === versaoAnaliseContestacao) {
+
+            limparFormularioDecisaoContestacao();
+
+            detalhesContestacaoAtual = null;
+
+            mensagemAnaliseContestacao.textContent =
+                "Não foi possível confirmar a decisão. " +
+                "Feche a janela e consulte novamente.";
+
+        }
+
+    } finally {
+
+        decidindoContestacao = false;
+
+        atualizarPermissoesContestacao();
+
+    }
+
+}
+    botaoAceitarContestacao.addEventListener(
+    "click",
+    function() {
+
+        abrirFormularioDecisaoContestacao("accepted");
+
+    }
+);
+
+botaoRejeitarContestacao.addEventListener(
+    "click",
+    function() {
+
+        abrirFormularioDecisaoContestacao("rejected");
+
+    }
+);
+
+botaoCancelarDecisaoContestacao.addEventListener(
+    "click",
+    function() {
+
+        limparFormularioDecisaoContestacao();
+
+        atualizarPermissoesContestacao();
+
+    }
+);
+
+respostaDecisaoContestacao.addEventListener(
+    "input",
+    function() {
+
+        document.getElementById(
+            "appeal-decision-counter"
+        ).textContent =
+            respostaDecisaoContestacao.value.length +
+            "/1000 caracteres";
+
+        atualizarPermissoesContestacao();
+
+    }
+);
+
+formularioDecisaoContestacao.addEventListener(
+    "submit",
+    concluirContestacao
 );
 /* RENDERIZAR CONTESTAÇÕES */
 
