@@ -1616,6 +1616,46 @@ html[data-theme="light"] .report-priority-medium {
     }
 
 }
+        /* DISTRIBUIÇÃO DAS AÇÕES ADMINISTRATIVAS */
+
+.audit-distribution-row {
+    margin-bottom: 20px;
+}
+
+.audit-distribution-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-size: 13px;
+}
+
+.audit-distribution-track {
+    height: 8px;
+    width: 100%;
+    overflow: hidden;
+    border-radius: 20px;
+    background: var(--luma-input);
+}
+
+.audit-distribution-fill {
+    height: 100%;
+    border-radius: 20px;
+    transition: width 0.4s ease;
+}
+
+.audit-distribution-percentage {
+    color: var(--luma-text-secondary);
+    font-size: 12px;
+}
+
+.audit-distribution-summary {
+    margin-top: 20px;
+    color: var(--luma-text-secondary);
+    font-size: 12px;
+    line-height: 1.6;
+}
     </style>
    
 </head>
@@ -5152,12 +5192,230 @@ botaoContestacoesProxima.addEventListener(
 
 const tabAuditoria =
     document.getElementById("tab-auditoria");
+    const distribuicaoAuditoria =
+    document.getElementById("audit-distribution");
 
-tabAuditoria.addEventListener("click", function() {
+const mensagemAuditoria =
+    document.getElementById("audit-message");
+
+let estatisticasAuditoria = null;
+
+let carregandoEstatisticasAuditoria = false;
+tabAuditoria.addEventListener("click", async function() {
 
     selecionarAbaAdmin("auditoria");
 
+    await carregarEstatisticasAuditoria();
+
 });
+    /* CARREGAR ESTATÍSTICAS DA AUDITORIA */
+
+async function carregarEstatisticasAuditoria() {
+
+    if (carregandoEstatisticasAuditoria) return;
+
+    carregandoEstatisticasAuditoria = true;
+
+    const campos = {
+
+        "audit-total-count": "total",
+
+        "audit-24h-count": "last_24_hours",
+
+        "audit-7days-count": "last_7_days",
+
+        "audit-my-count": "my_actions"
+
+    };
+
+    Object.keys(campos).forEach(function(id) {
+
+        document.getElementById(id).textContent = "—";
+
+    });
+
+    distribuicaoAuditoria.textContent =
+        "Carregando estatísticas...";
+
+    try {
+
+        const { data, error } =
+            await supabaseClient.rpc(
+                "get_admin_moderation_audit_stats"
+            );
+
+        if (error || !data) {
+
+            throw new Error(
+                "Estatísticas indisponíveis."
+            );
+
+        }
+
+        estatisticasAuditoria = data;
+
+        Object.entries(campos).forEach(
+            function ([id, campo]) {
+
+                document.getElementById(id).textContent =
+                    Number(data[campo] || 0)
+                        .toLocaleString("pt-BR");
+
+            }
+        );
+
+        renderizarDistribuicaoAuditoria();
+
+    } catch (error) {
+
+        estatisticasAuditoria = null;
+
+        distribuicaoAuditoria.textContent =
+            "Não foi possível carregar as estatísticas.";
+
+    } finally {
+
+        carregandoEstatisticasAuditoria = false;
+
+    }
+
+}
+    /* DISTRIBUIÇÃO DAS AÇÕES */
+
+function renderizarDistribuicaoAuditoria() {
+
+    distribuicaoAuditoria.replaceChildren();
+
+    if (!estatisticasAuditoria) return;
+
+    const dados = estatisticasAuditoria;
+
+    const total = Number(dados.total || 0);
+
+    if (total === 0) {
+
+        distribuicaoAuditoria.textContent =
+            "Nenhuma ação administrativa registrada até o momento.";
+
+        return;
+
+    }
+
+    const denuncias =
+        Number(dados.report_actions || 0);
+
+    const advertencias =
+        Number(dados.warning_actions || 0);
+
+    const contestacoes =
+        Number(dados.appeal_actions || 0);
+
+    const outras = Math.max(
+        0,
+        total - denuncias - advertencias - contestacoes
+    );
+
+    const categorias = [
+
+        {
+            titulo: "Denúncias",
+            quantidade: denuncias,
+            cor: "#EAB3C8"
+        },
+
+        {
+            titulo: "Advertências",
+            quantidade: advertencias,
+            cor: "#91C8DF"
+        },
+
+        {
+            titulo: "Contestações",
+            quantidade: contestacoes,
+            cor: "#DCC47A"
+        },
+
+        {
+            titulo: "Outras ações",
+            quantidade: outras,
+            cor: "#A6B5B8"
+        }
+
+    ];
+
+    categorias.forEach(function(categoria) {
+
+        const percentual =
+            categoria.quantidade / total * 100;
+
+        const linha = document.createElement("div");
+
+        linha.className =
+            "audit-distribution-row";
+
+        const cabecalho =
+            document.createElement("div");
+
+        cabecalho.className =
+            "audit-distribution-label";
+
+        const titulo =
+            document.createElement("span");
+
+        titulo.textContent =
+            categoria.titulo;
+
+        const quantidade =
+            document.createElement("strong");
+
+        quantidade.textContent =
+            categoria.quantidade.toLocaleString("pt-BR") +
+            " (" +
+            percentual.toFixed(1).replace(".", ",") +
+            "%)";
+
+        cabecalho.append(titulo, quantidade);
+
+        const trilho = document.createElement("div");
+
+        trilho.className =
+            "audit-distribution-track";
+
+        const preenchimento =
+            document.createElement("div");
+
+        preenchimento.className =
+            "audit-distribution-fill";
+
+        preenchimento.style.background =
+            categoria.cor;
+
+        preenchimento.style.width =
+            Math.min(100, percentual) + "%";
+
+        trilho.setAttribute("aria-hidden", "true");
+
+        trilho.appendChild(preenchimento);
+
+        linha.append(cabecalho, trilho);
+
+        distribuicaoAuditoria.appendChild(linha);
+
+    });
+
+    const resumo = document.createElement("p");
+
+    resumo.className =
+        "audit-distribution-summary";
+
+    resumo.textContent =
+        "Distribuição baseada em " +
+        total.toLocaleString("pt-BR") +
+        " ações administrativas registradas.";
+
+    distribuicaoAuditoria.appendChild(resumo);
+
+}
 /* SALVAR COMUNICADO */
 
 formularioComunicado.addEventListener("submit", async function(event) {
