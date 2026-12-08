@@ -3759,6 +3759,11 @@ let mostrandoNotificacoes = false;
 
 
 function mensagemNotificacao(tipo) {
+    if (tipo === "moderation_appeal_decision") {
+
+    return "disponibilizou uma decisão sobre sua contestação.";
+
+}
     if (arguments[0] === "moderation_warning") {
     return "enviou um novo comunicado individual.";
 }
@@ -3877,8 +3882,13 @@ const verificacaoOficial = [
     "verification_revoked"
 ].includes(notificacao.type);
 
-const notificacaoModeracao =
-    notificacao.type === "moderation_warning";
+    const notificacaoModeracao = [
+
+    "moderation_warning",
+
+    "moderation_appeal_decision"
+
+].includes(notificacao.type);
 
 const nome =
     verificacaoOficial || notificacaoModeracao
@@ -3927,8 +3937,13 @@ if (notificacaoModeracao) {
     const icone = document.createElement("i");
 
     icone.setAttribute(
+
         "data-lucide",
-        "shield-alert"
+
+        notificacao.type === "moderation_appeal_decision"
+            ? "scale"
+            : "shield-alert"
+
     );
 
     avatar.appendChild(icone);
