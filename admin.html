@@ -1526,6 +1526,96 @@ html[data-theme="light"] .report-priority-medium {
     }
 
 }
+        /* =========================================
+   LUMA — AUDITORIA ADMINISTRATIVA
+   ========================================= */
+
+.audit-heading {
+    margin: 24px 0;
+}
+
+.audit-heading > svg {
+    width: 32px;
+    height: 32px;
+    color: var(--luma-accent);
+    margin-bottom: 8px;
+}
+
+.audit-heading h2 {
+    margin: 0 0 8px;
+    font-size: 24px;
+}
+
+.audit-heading p {
+    color: var(--luma-text-secondary);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.audit-stats {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.audit-filters {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin: 20px 0;
+}
+
+.audit-filters label {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.audit-filters select {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 12px;
+    border: 1px solid var(--luma-border);
+    border-radius: 10px;
+    background: var(--luma-input);
+    color: var(--luma-text);
+    font: inherit;
+    font-size: 14px;
+}
+
+#refresh-audit {
+    width: 100%;
+}
+
+#audit-message {
+    font-size: 14px;
+    color: var(--luma-text-secondary);
+}
+
+#audit-distribution {
+    padding: 10px 0;
+}
+
+@media (max-width: 600px) {
+
+    .audit-stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .audit-filters {
+        grid-template-columns: 1fr;
+    }
+
+    .audit-filters select {
+        font-size: 16px;
+    }
+
+    .audit-heading h2 {
+        font-size: 21px;
+    }
+
+}
     </style>
    
 </head>
@@ -1577,8 +1667,154 @@ html[data-theme="light"] .report-priority-medium {
     Contestações
 
 </button>
+<button type="button"
+    id="tab-auditoria"
+    class="admin-tab">
+
+    Auditoria
+
+</button>
 </div>
 <div id="painel-contestacoes" hidden>
+<div id="painel-auditoria" hidden>
+
+    <div class="audit-heading">
+
+        <i data-lucide="history"></i>
+
+        <h2>Auditoria administrativa</h2>
+
+        <p>
+            Acompanhe o histórico das ações
+            da equipe de moderação.
+        </p>
+
+    </div>
+
+    <div class="admin-stats audit-stats">
+
+        <div class="stat-card">
+            <strong id="audit-total-count">—</strong>
+            Total de ações
+        </div>
+
+        <div class="stat-card">
+            <strong id="audit-24h-count">—</strong>
+            Últimas 24 horas
+        </div>
+
+        <div class="stat-card">
+            <strong id="audit-7days-count">—</strong>
+            Últimos 7 dias
+        </div>
+
+        <div class="stat-card">
+            <strong id="audit-my-count">—</strong>
+            Minhas ações
+        </div>
+
+    </div>
+
+    <section class="request-card">
+
+        <h3>Distribuição das ações</h3>
+
+        <div id="audit-distribution">
+
+            <p>Estatísticas ainda não carregadas.</p>
+
+        </div>
+
+    </section>
+
+    <section class="request-card">
+
+        <h3>Histórico administrativo</h3>
+
+        <div class="audit-filters">
+
+            <div>
+
+                <label for="audit-category-filter">
+                    Categoria
+                </label>
+
+                <select id="audit-category-filter">
+
+                    <option value="">Todas</option>
+                    <option value="report">Denúncias</option>
+                    <option value="warning">Advertências</option>
+                    <option value="appeal">Contestações</option>
+                    <option value="post">Publicações</option>
+                    <option value="comment">Comentários</option>
+                    <option value="user">Usuários</option>
+
+                </select>
+
+            </div>
+
+            <div>
+
+                <label for="audit-period-filter">
+                    Período
+                </label>
+
+                <select id="audit-period-filter">
+
+                    <option value="">Todo o período</option>
+                    <option value="1">Últimas 24 horas</option>
+                    <option value="7">Últimos 7 dias</option>
+                    <option value="30">Últimos 30 dias</option>
+
+                </select>
+
+            </div>
+
+        </div>
+
+        <button type="button"
+            id="refresh-audit"
+            class="appeals-control"
+            disabled>
+
+            <i data-lucide="refresh-cw"></i>
+            Atualizar histórico
+
+        </button>
+
+    </section>
+
+    <p id="audit-message" role="status">
+        Consulta ainda não conectada.
+    </p>
+
+    <div id="audit-container"></div>
+
+    <div class="appeals-pagination">
+
+        <button type="button"
+            id="audit-previous"
+            class="appeals-control"
+            disabled>
+
+            Anterior
+
+        </button>
+
+        <span id="audit-page">Página 1</span>
+
+        <button type="button"
+            id="audit-next"
+            class="appeals-control"
+            disabled>
+
+            Próxima
+
+        </button>
+
+    </div>
+
+</div>
 
     <div class="admin-stats appeals-stats">
 
@@ -2512,11 +2748,12 @@ let comunicadoEmEdicao = null;
 function selecionarAbaAdmin(aba) {
 
     const abas = [
-        "verificacoes",
-        "comunicados",
-        "denuncias",
-        "contestacoes"
-    ];
+    "verificacoes",
+    "comunicados",
+    "denuncias",
+    "contestacoes",
+    "auditoria"
+];
 
     abas.forEach(function(nome) {
 
@@ -4911,6 +5148,16 @@ botaoContestacoesProxima.addEventListener(
 
     }
 );
+    /* ABA DE AUDITORIA */
+
+const tabAuditoria =
+    document.getElementById("tab-auditoria");
+
+tabAuditoria.addEventListener("click", function() {
+
+    selecionarAbaAdmin("auditoria");
+
+});
 /* SALVAR COMUNICADO */
 
 formularioComunicado.addEventListener("submit", async function(event) {
