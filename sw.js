@@ -85,7 +85,7 @@ self.addEventListener("push", function (event) {
                 {
 
                     body: advertencia
-                        ? "Você possui uma nova mensagem. Acesse sua conta LUMA para consultá-la."
+                        ? "Uma nova atualização está disponível. Acesse sua conta LUMA para consultá-la."
                         : dados.body || "Você recebeu uma nova notificação.",
 
                     icon: new URL(
