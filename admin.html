@@ -1656,6 +1656,84 @@ html[data-theme="light"] .report-priority-medium {
     font-size: 12px;
     line-height: 1.6;
 }
+        /* REGISTROS DO HISTÓRICO ADMINISTRATIVO */
+
+.audit-log-card {
+    margin-bottom: 16px;
+}
+
+.audit-log-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.audit-log-header svg {
+    width: 23px;
+    height: 23px;
+    color: var(--luma-accent);
+    flex-shrink: 0;
+}
+
+.audit-log-header h3 {
+    margin: 0;
+    font-size: 16px;
+}
+
+.audit-log-card p {
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.audit-status-transition {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 16px 0;
+}
+
+.audit-status-transition span {
+    padding: 7px 12px;
+    border-radius: 20px;
+    background: var(--luma-tag-bg);
+    color: var(--luma-tag-text);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.audit-status-transition svg {
+    width: 16px;
+    height: 16px;
+    color: var(--luma-text-secondary);
+}
+
+.audit-log-details {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--luma-border);
+}
+
+.audit-log-details summary {
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--luma-text-secondary);
+}
+
+.audit-log-details p {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 600px) {
+
+    .audit-log-header h3 {
+        font-size: 14px;
+    }
+
+}
     </style>
    
 </head>
@@ -5201,11 +5279,46 @@ const mensagemAuditoria =
 let estatisticasAuditoria = null;
 
 let carregandoEstatisticasAuditoria = false;
+const listaAuditoria =
+    document.getElementById("audit-container");
+
+const filtroCategoriaAuditoria =
+    document.getElementById("audit-category-filter");
+
+const filtroPeriodoAuditoria =
+    document.getElementById("audit-period-filter");
+
+const botaoAtualizarAuditoria =
+    document.getElementById("refresh-audit");
+
+const botaoAuditoriaAnterior =
+    document.getElementById("audit-previous");
+
+const botaoAuditoriaProxima =
+    document.getElementById("audit-next");
+
+let registrosAuditoria = [];
+
+let paginaAuditoria = 0;
+
+let carregandoAuditoria = false;
+
+const LIMITE_AUDITORIA = 20;
 tabAuditoria.addEventListener("click", async function() {
 
     selecionarAbaAdmin("auditoria");
 
-    await carregarEstatisticasAuditoria();
+    if (carregandoAuditoria) return;
+
+    paginaAuditoria = 0;
+
+    await Promise.all([
+
+        carregarEstatisticasAuditoria(),
+
+        carregarAuditoria()
+
+    ]);
 
 });
     /* CARREGAR ESTATÍSTICAS DA AUDITORIA */
@@ -5414,6 +5527,409 @@ function renderizarDistribuicaoAuditoria() {
         " ações administrativas registradas.";
 
     distribuicaoAuditoria.appendChild(resumo);
+
+}
+    /* IDENTIFICAÇÃO DAS AÇÕES DE AUDITORIA */
+
+const acoesAuditoria = {
+
+    report_review_started: {
+        titulo: "Análise de denúncia iniciada",
+        icone: "clipboard-check"
+    },
+
+    report_notes_updated: {
+        titulo: "Observações da denúncia atualizadas",
+        icone: "file-pen-line"
+    },
+
+    report_dismissed: {
+        titulo: "Denúncia arquivada",
+        icone: "archive"
+    },
+
+    warning_issued: {
+        titulo: "Advertência aplicada",
+        icone: "shield-alert"
+    },
+
+    warning_revoked: {
+        titulo: "Advertência revogada",
+        icone: "shield-check"
+    },
+
+    appeal_review_started: {
+        titulo: "Análise de contestação iniciada",
+        icone: "scale"
+    },
+
+    appeal_notes_updated: {
+        titulo: "Observações da contestação atualizadas",
+        icone: "file-pen-line"
+    },
+
+    appeal_accepted: {
+        titulo: "Contestação aceita",
+        icone: "check-circle"
+    },
+
+    appeal_rejected: {
+        titulo: "Contestação rejeitada",
+        icone: "x-circle"
+    },
+
+    content_removed: {
+        titulo: "Conteúdo removido",
+        icone: "trash-2"
+    },
+
+    content_restored: {
+        titulo: "Conteúdo restaurado",
+        icone: "rotate-ccw"
+    },
+
+    user_suspended: {
+        titulo: "Usuário suspenso",
+        icone: "user-minus"
+    },
+
+    user_unsuspended: {
+        titulo: "Suspensão encerrada",
+        icone: "user-check"
+    },
+
+    user_banned: {
+        titulo: "Usuário banido",
+        icone: "ban"
+    },
+
+    user_unbanned: {
+        titulo: "Banimento revogado",
+        icone: "user-check"
+    }
+
+};
+
+const categoriasAuditoria = {
+
+    report: "Denúncia",
+    warning: "Advertência",
+    appeal: "Contestação",
+    post: "Publicação",
+    comment: "Comentário",
+    user: "Usuário"
+
+};
+
+const statusAuditoria = {
+
+    pending: "Pendente",
+    under_review: "Em análise",
+    resolved: "Resolvida",
+    dismissed: "Arquivada",
+    active: "Ativa",
+    revoked: "Revogada",
+    accepted: "Aceita",
+    rejected: "Rejeitada",
+    suspended: "Suspenso",
+    banned: "Banido",
+    removed: "Removido",
+    restored: "Restaurado"
+
+};
+    /* CARREGAR HISTÓRICO ADMINISTRATIVO */
+
+async function carregarAuditoria() {
+
+    if (carregandoAuditoria) return;
+
+    carregandoAuditoria = true;
+
+    botaoAtualizarAuditoria.disabled = true;
+    botaoAuditoriaAnterior.disabled = true;
+    botaoAuditoriaProxima.disabled = true;
+
+    filtroCategoriaAuditoria.disabled = true;
+    filtroPeriodoAuditoria.disabled = true;
+
+    listaAuditoria.replaceChildren();
+
+    mensagemAuditoria.textContent =
+        "Carregando histórico administrativo...";
+
+    try {
+
+        const dias = Number(
+            filtroPeriodoAuditoria.value || 0
+        );
+
+        const dataInicial = dias > 0
+
+            ? new Date(
+                Date.now() -
+                dias * 24 * 60 * 60 * 1000
+            ).toISOString()
+
+            : null;
+
+        const { data, error } =
+            await supabaseClient.rpc(
+
+                "get_admin_moderation_audit_logs",
+
+                {
+                    p_action: null,
+
+                    p_target_type:
+                        filtroCategoriaAuditoria.value ||
+                        null,
+
+                    p_admin_id: null,
+
+                    p_date_from: dataInicial,
+
+                    p_date_to: null,
+
+                    p_limit: LIMITE_AUDITORIA + 1,
+
+                    p_offset:
+                        paginaAuditoria *
+                        LIMITE_AUDITORIA
+                }
+
+            );
+
+        if (error) throw error;
+
+        const resultados = data || [];
+
+        registrosAuditoria = resultados.slice(
+            0,
+            LIMITE_AUDITORIA
+        );
+
+        renderizarAuditoria();
+
+        mensagemAuditoria.textContent =
+
+            registrosAuditoria.length === 0
+
+                ? "Nenhum registro encontrado."
+
+                : "";
+
+        document.getElementById(
+            "audit-page"
+        ).textContent =
+            "Página " + (paginaAuditoria + 1);
+
+        botaoAuditoriaAnterior.disabled =
+            paginaAuditoria === 0;
+
+        botaoAuditoriaProxima.disabled =
+            resultados.length <= LIMITE_AUDITORIA;
+
+    } catch (error) {
+
+        registrosAuditoria = [];
+
+        listaAuditoria.replaceChildren();
+
+        mensagemAuditoria.textContent =
+            "Não foi possível carregar o histórico.";
+
+    } finally {
+
+        carregandoAuditoria = false;
+
+        botaoAtualizarAuditoria.disabled = false;
+
+        filtroCategoriaAuditoria.disabled = false;
+
+        filtroPeriodoAuditoria.disabled = false;
+
+    }
+
+}
+    /* RENDERIZAR HISTÓRICO ADMINISTRATIVO */
+
+function renderizarAuditoria() {
+
+    listaAuditoria.replaceChildren();
+
+    registrosAuditoria.forEach(function(item) {
+
+        const acao = acoesAuditoria[item.action] || {
+
+            titulo: "Ação administrativa",
+            icone: "history"
+
+        };
+
+        const card = document.createElement("article");
+
+        card.className = "request-card audit-log-card";
+
+        /* CABEÇALHO */
+
+        const cabecalho =
+            document.createElement("div");
+
+        cabecalho.className = "audit-log-header";
+
+        const icone =
+            document.createElement("i");
+
+        icone.setAttribute(
+            "data-lucide",
+            acao.icone
+        );
+
+        const titulo =
+            document.createElement("h3");
+
+        titulo.textContent = acao.titulo;
+
+        cabecalho.append(icone, titulo);
+
+        card.appendChild(cabecalho);
+
+        /* CATEGORIA */
+
+        const categoria =
+            document.createElement("p");
+
+        categoria.textContent =
+            "Categoria: " +
+            (
+                categoriasAuditoria[item.target_type] ||
+                "Indisponível"
+            );
+
+        card.appendChild(categoria);
+
+        /* DATA */
+
+        const data =
+            document.createElement("p");
+
+        data.textContent =
+            "Registrado em: " +
+            new Date(item.created_at)
+                .toLocaleString("pt-BR");
+
+        card.appendChild(data);
+
+        /* ALTERAÇÃO DE STATUS */
+
+        if (
+            item.previous_status &&
+            item.new_status &&
+            item.previous_status !== item.new_status
+        ) {
+
+            const transicao =
+                document.createElement("div");
+
+            transicao.className =
+                "audit-status-transition";
+
+            const anterior =
+                document.createElement("span");
+
+            anterior.textContent =
+                statusAuditoria[item.previous_status] ||
+                item.previous_status;
+
+            const seta =
+                document.createElement("i");
+
+            seta.setAttribute(
+                "data-lucide",
+                "arrow-right"
+            );
+
+            const novo =
+                document.createElement("span");
+
+            novo.textContent =
+                statusAuditoria[item.new_status] ||
+                item.new_status;
+
+            transicao.append(
+                anterior,
+                seta,
+                novo
+            );
+
+            card.appendChild(transicao);
+
+        } else if (
+            item.new_status &&
+            !item.previous_status
+        ) {
+
+            const status =
+                document.createElement("p");
+
+            status.textContent =
+                "Status registrado: " +
+                (
+                    statusAuditoria[item.new_status] ||
+                    item.new_status
+                );
+
+            card.appendChild(status);
+
+        }
+
+        /* IDENTIFICAÇÃO ADMINISTRATIVA */
+
+        const detalhes =
+            document.createElement("details");
+
+        detalhes.className = "audit-log-details";
+
+        const resumo =
+            document.createElement("summary");
+
+        resumo.textContent =
+            "Identificadores do registro";
+
+        const administrador =
+            document.createElement("p");
+
+        administrador.textContent =
+            "Administrador: " +
+            (item.admin_id || "Indisponível");
+
+        const alvo =
+            document.createElement("p");
+
+        alvo.textContent =
+            "Registro associado: " +
+            item.target_id;
+
+        const identificador =
+            document.createElement("p");
+
+        identificador.textContent =
+            "Auditoria: " + item.id;
+
+        detalhes.append(
+            resumo,
+            administrador,
+            alvo,
+            identificador
+        );
+
+        card.appendChild(detalhes);
+
+        listaAuditoria.appendChild(card);
+
+    });
+
+    lucide.createIcons();
 
 }
 /* SALVAR COMUNICADO */
