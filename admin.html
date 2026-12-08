@@ -5932,6 +5932,81 @@ function renderizarAuditoria() {
     lucide.createIcons();
 
 }
+    /* FILTROS DO HISTÓRICO ADMINISTRATIVO */
+
+async function aplicarFiltrosAuditoria() {
+
+    if (carregandoAuditoria) return;
+
+    paginaAuditoria = 0;
+
+    await carregarAuditoria();
+
+}
+
+filtroCategoriaAuditoria.addEventListener(
+    "change",
+    aplicarFiltrosAuditoria
+);
+
+filtroPeriodoAuditoria.addEventListener(
+    "change",
+    aplicarFiltrosAuditoria
+);
+    /* ATUALIZAR HISTÓRICO E ESTATÍSTICAS */
+
+botaoAtualizarAuditoria.addEventListener(
+    "click",
+    async function() {
+
+        if (carregandoAuditoria) return;
+
+        paginaAuditoria = 0;
+
+        await Promise.all([
+
+            carregarEstatisticasAuditoria(),
+
+            carregarAuditoria()
+
+        ]);
+
+    }
+);
+    /* PAGINAÇÃO DO HISTÓRICO */
+
+botaoAuditoriaAnterior.addEventListener(
+    "click",
+    async function() {
+
+        if (
+            carregandoAuditoria ||
+            paginaAuditoria === 0
+        ) return;
+
+        paginaAuditoria--;
+
+        await carregarAuditoria();
+
+    }
+);
+
+botaoAuditoriaProxima.addEventListener(
+    "click",
+    async function() {
+
+        if (
+            carregandoAuditoria ||
+            botaoAuditoriaProxima.disabled
+        ) return;
+
+        paginaAuditoria++;
+
+        await carregarAuditoria();
+
+    }
+);
+    
 /* SALVAR COMUNICADO */
 
 formularioComunicado.addEventListener("submit", async function(event) {
