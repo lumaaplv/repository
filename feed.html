@@ -2456,7 +2456,7 @@ async function carregarImagensPost() {
     const { data: urls, error: erroUrls } =
         await supabaseClient.storage
             .from("post-images")
-            .createSignedUrls(caminhos, 3600);
+            .createSignedUrls(caminhos, 60);
 
     if (erroUrls) {
         console.error("Erro ao carregar fotos:", erroUrls);
@@ -2470,6 +2470,15 @@ async function carregarImagensPost() {
         imagem.src = item.signedUrl;
         imagem.alt = "Imagem da publicação " + (indice + 1);
         imagem.loading = "lazy";
+        imagem.addEventListener("error", async function () {
+    const { data, error } = await supabaseClient.storage
+        .from("post-images")
+        .createSignedUrl(item.path, 60);
+
+    if (!error && data?.signedUrl) {
+        imagem.src = data.signedUrl;
+    }
+}, { once: true });
 
         galeriaPost.appendChild(imagem);
     });
