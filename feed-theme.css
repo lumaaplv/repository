@@ -1060,14 +1060,22 @@ html[data-theme="light"]
 .feed-page .comment-report-button:hover {
     color: #B82D63;
 }
-/* LUMA — CORREÇÃO DA ROLAGEM DO MODAL */
+/* LUMA — ROLAGEM DO MODAL DE PUBLICAÇÃO */
 
-.feed-page #post-modal .post-modal {
-    max-height: calc(100vh - 48px);
-    max-height: calc(100dvh - 48px);
-    overflow-y: auto;
-    overflow-x: hidden;
-    overscroll-behavior: contain;
-    box-sizing: border-box;
-    scrollbar-width: thin;
+#post-modal.active {
+    align-items: flex-start !important;
+    overflow-y: auto !important;
+    padding: 16px !important;
+    box-sizing: border-box !important;
+}
+
+#post-modal > .post-modal {
+    margin: auto !important;
+    max-height: calc(100vh - 32px) !important;
+    max-height: calc(100dvh - 32px) !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    box-sizing: border-box !important;
+    flex-shrink: 0 !important;
 }
