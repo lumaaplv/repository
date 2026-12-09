@@ -1518,7 +1518,7 @@ function criarAvatar(perfil, classe = "") {
         const { data, error } =
             await supabaseClient.storage
                 .from("profile-photos")
-                .createSignedUrl(caminho, 3600);
+                .createSignedUrl(caminho, 60);
 
         if (error) throw error;
 
