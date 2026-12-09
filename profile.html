@@ -912,11 +912,21 @@ try {
     const { data: fotoAssinada, error: erroFoto } =
         await supabaseClient.storage
             .from("profile-photos")
-            .createSignedUrl(caminho, 3600);
+            .createSignedUrl(caminho, 60);
 
     if (erroFoto) throw erroFoto;
 
-    imagem.src = fotoAssinada.signedUrl;
+    imagem.addEventListener("error", async function () {
+    const { data, error } = await supabaseClient.storage
+        .from("profile-photos")
+        .createSignedUrl(caminho, 60);
+
+    if (!error && data?.signedUrl) {
+        imagem.src = data.signedUrl;
+    }
+}, { once: true });
+
+imagem.src = fotoAssinada.signedUrl;
 
 } catch (error) {
 
@@ -1369,7 +1379,7 @@ async function carregarImagensPerfil() {
     const { data: urls, error: erroUrls } =
         await supabaseClient.storage
             .from("post-images")
-            .createSignedUrls(caminhos, 3600);
+            .createSignedUrls(caminhos, 60);
 
     if (erroUrls) {
         console.error("Erro ao carregar imagens:", erroUrls);
@@ -1380,7 +1390,17 @@ async function carregarImagensPerfil() {
         if (!item.signedUrl || item.error) return;
 
         const imagem = document.createElement("img");
-        imagem.src = item.signedUrl;
+        imagem.addEventListener("error", async function () {
+    const { data, error } = await supabaseClient.storage
+        .from("post-images")
+        .createSignedUrl(item.path, 60);
+
+    if (!error && data?.signedUrl) {
+        imagem.src = data.signedUrl;
+    }
+}, { once: true });
+
+imagem.src = item.signedUrl;
         imagem.alt = "Imagem da publicação " + (indice + 1);
         imagem.loading = "lazy";
 
