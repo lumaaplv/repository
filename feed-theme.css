@@ -1060,3 +1060,14 @@ html[data-theme="light"]
 .feed-page .comment-report-button:hover {
     color: #B82D63;
 }
+/* LUMA — CORREÇÃO DA ROLAGEM DO MODAL */
+
+.feed-page #post-modal .post-modal {
+    max-height: calc(100vh - 48px);
+    max-height: calc(100dvh - 48px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
+    scrollbar-width: thin;
+}
