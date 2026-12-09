@@ -2025,10 +2025,11 @@ async function enviarImagensPost(postId) {
 
         const { error: erroUpload } = await supabaseClient.storage
             .from("post-images")
-            .upload(caminho, arquivo, {
-                contentType: arquivo.type,
-                upsert: false
-            });
+        .upload(caminho, arquivo, {
+    contentType: arquivo.type,
+    cacheControl: "0",
+    upsert: false
+});
 
         if (erroUpload) {
             throw erroUpload;
