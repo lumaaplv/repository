@@ -1079,3 +1079,20 @@ html[data-theme="light"]
     box-sizing: border-box !important;
     flex-shrink: 0 !important;
 }
+/* LUMA — NAVEGAÇÃO ENTRE ÁREAS */
+
+.feed-page .luma-external-menu {
+    margin-top: 28px;
+    padding-top: 20px;
+    border-top: 1px solid var(--community-border);
+}
+
+.feed-page .luma-external-menu .community-menu-item {
+    box-sizing: border-box;
+}
+
+@media (max-width: 760px) {
+    .feed-page .community-menu.luma-external-menu {
+        display: none;
+    }
+}
